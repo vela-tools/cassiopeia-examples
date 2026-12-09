@@ -1,4 +1,4 @@
-use crate::{poll_schedule::PollSchedule, program_name::ProgramName, runtime::Invocation};
+use crate::{poll_schedule::PollSchedule, program_name::ProgramName, run_stage::RunStage, runtime::Invocation};
 #[cfg(unix)]
 use rustix::{
     io::Errno,
@@ -176,6 +176,24 @@ pub enum ScheduledRunError {
     Unsupported,
 }
 
+impl ScheduledRunError {
+    /// The run stage, for a mapping that stopped early, failed, or would not stop; nothing for a
+    /// program, process, or signal the host could not provide, which no outage explains.
+    ///
+    /// A manifest that carries on past a failed cycle still exits non-zero once it is interrupted,
+    /// so a source that fails every cycle ends here as a run that stopped badly.
+    pub const fn stage(&self) -> Option<RunStage> {
+        match self {
+            ScheduledRunError::StoppedEarly { .. } | ScheduledRunError::StoppedBadly { .. } | ScheduledRunError::Unresponsive { .. } => Some(RunStage::Run),
+            ScheduledRunError::NotExecutable { .. } | ScheduledRunError::Unreapable { .. } => None,
+            #[cfg(unix)]
+            ScheduledRunError::Unsignalable { .. } => None,
+            #[cfg(not(unix))]
+            ScheduledRunError::Unsupported => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[cfg(unix)]
@@ -183,10 +201,11 @@ mod tests {
     use crate::{
         poll_schedule::PollSchedule,
         program_name::ProgramName,
+        run_stage::RunStage,
         runtime::Invocation,
         scheduled_run::{ScheduledRunError, run_bounded},
     };
-    use std::{ffi::OsString, path::Path};
+    use std::{ffi::OsString, io, path::Path};
     #[cfg(unix)]
     use std::{os::unix::process::ExitStatusExt, process::ExitStatus};
     use tempfile::TempDir;
@@ -273,5 +292,38 @@ mod tests {
         let outcome = declared.map(|declared| run_bounded(&invocation, Path::new("/nonexistent-example-directory"), declared));
 
         assert!(outcome.is_some_and(|outcome| matches!(outcome, Err(ScheduledRunError::NotExecutable { .. }))));
+    }
+
+    #[test]
+    fn a_mapping_that_stops_early_fails_badly_or_ignores_the_interrupt_fails_at_the_run_stage() {
+        let program = ProgramName::Docker;
+        let failures = [
+            ScheduledRunError::StoppedEarly {
+                program,
+                code: Some(1),
+                cycles: 2,
+            },
+            ScheduledRunError::StoppedBadly { program, code: 1 },
+            ScheduledRunError::Unresponsive { program },
+        ];
+
+        assert!(failures.iter().all(|failure| failure.stage() == Some(RunStage::Run)));
+    }
+
+    #[test]
+    fn a_program_or_process_the_host_could_not_provide_has_no_stage() {
+        let program = ProgramName::Docker;
+        let failures = [
+            ScheduledRunError::NotExecutable {
+                program,
+                source: io::Error::other("not found"),
+            },
+            ScheduledRunError::Unreapable {
+                program,
+                source: io::Error::other("interrupted"),
+            },
+        ];
+
+        assert!(failures.iter().all(|failure| failure.stage().is_none()));
     }
 }

@@ -22,11 +22,15 @@ mod example_index;
 mod example_name;
 mod example_selector;
 mod execution;
+mod finding;
 mod format_badge;
 mod host_cache;
 mod installed_release;
+mod known_outage;
 mod license_identifier;
 mod listing;
+mod outage_notice;
+mod outage_reason;
 mod output;
 mod page;
 mod poll_interval;
@@ -38,10 +42,12 @@ mod publisher_name;
 mod release_pin;
 mod requirements;
 mod run;
+mod run_stage;
 mod runtime;
 mod scheduled_run;
 mod shell_command;
 mod source_format;
+mod verdict;
 mod verification;
 mod volatility;
 
@@ -50,16 +56,21 @@ use crate::{
     container_image::ContainerImage,
     docs_metadata::render as render_metadata,
     drift::DriftLog,
-    drift_report::{DriftReportError, write as write_drift},
+    drift_report::{DriftReportError, write as write_report},
     example_index::{ExampleIndexError, render as render_index, update},
+    example_name::ExampleName,
     execution::{DatasetPolicy, ExecutionError, OutputPolicy, fetch},
+    finding::findings,
     listing::{ExampleEntry, ListingError, examples, names, repository_root, resolve, summary},
+    outage_notice::OutageNotice,
     page::{PageError, check},
     release_pin::{ReleasePinError, pinned_release},
+    verdict::{Gap, Verdict, judge},
     verification::{VerificationError, require_assertions},
 };
 use clap::Parser;
-use std::{path::Path, process::ExitCode};
+use jiff::{Timestamp, civil::Date, tz::TimeZone};
+use std::{path::Path, process::ExitCode, time::SystemTime};
 use thiserror::Error;
 
 fn main() -> ExitCode {
@@ -105,16 +116,24 @@ fn dispatch(cli: Cli) -> Result<(), RunnerError> {
             let image = image.unwrap_or_else(|| ContainerImage::release(&release));
             let datasets = if skip_fetch { DatasetPolicy::Reuse } else { DatasetPolicy::Download };
             let outputs = if skip_verify { OutputPolicy::Trust } else { OutputPolicy::Verify };
-            let drift = execution::run(&entry, runtime, &release, &image, datasets, outputs)?;
+            let today = today()?;
+            let outcome = execution::run(&entry, runtime, &release, &image, datasets, outputs);
 
-            report(&drift, drift_report.as_deref())
+            match judge(outcome, entry.descriptor.known_outage.as_ref(), today) {
+                Verdict::Passed { drift, leftover } => report(&entry.name, &drift, leftover.as_ref(), drift_report.as_deref()),
+                Verdict::Excused(notice) => excuse(&entry.name, &notice, drift_report.as_deref()),
+                Verdict::Failed(failure) => Err(RunnerError::Execution(failure)),
+                Verdict::Uncovered { failure, gap } => Err(RunnerError::Uncovered { failure, gap }),
+            }
         }
 
+        // A declared outage is for the runs continuous integration repeats, so checking an existing
+        // output answers as plainly as it always has.
         Task::Verify { example } => {
             let entry = resolve(&root, &example)?;
             let drift = execution::verify(&entry)?;
 
-            report(&drift, None)
+            report(&entry.name, &drift, None, None)
         }
 
         Task::Check { example } => {
@@ -147,11 +166,22 @@ fn dispatch(cli: Cli) -> Result<(), RunnerError> {
     }
 }
 
-/// Says what drifted, and writes it where continuous integration can collect it.
+/// Today's date in UTC, the only reading of the clock the runner makes.
+///
+/// A declared outage's last day is compared with it, and everything that compares takes the date as
+/// a value, so a run decides on one day from start to end.
+fn today() -> Result<Date, RunnerError> {
+    let now = Timestamp::try_from(SystemTime::now()).map_err(RunnerError::Clock)?;
+
+    Ok(TimeZone::UTC.to_datetime(now).date())
+}
+
+/// Says what drifted, and a declared outage the run no longer needs, and writes both where
+/// continuous integration can collect them.
 ///
 /// Drift never changes the exit code. It is the outcome for an example that still works against a
 /// source that has moved, and a run that fails on it is a run nobody reads.
-fn report(drift: &DriftLog, path: Option<&Path>) -> Result<(), RunnerError> {
+fn report(example: &ExampleName, drift: &DriftLog, leftover: Option<&OutageNotice<'_>>, path: Option<&Path>) -> Result<(), RunnerError> {
     if drift.is_empty() {
         println!("==> nothing has drifted");
     } else {
@@ -159,8 +189,26 @@ fn report(drift: &DriftLog, path: Option<&Path>) -> Result<(), RunnerError> {
         println!("{drift}");
     }
 
+    if let Some(notice) = leftover {
+        println!("==> {example}: {notice}");
+    }
+
     match path {
-        Some(path) => write_drift(path, drift).map_err(RunnerError::DriftReport),
+        Some(path) => write_report(path, &findings(example, drift, leftover)).map_err(RunnerError::DriftReport),
+        None => Ok(()),
+    }
+}
+
+/// Says that a run failed where its example's declared outage says it would, with the failure the
+/// outage explains, and writes the notice where continuous integration can collect it.
+///
+/// The exit code stays zero: the outage is the publisher's, and a matrix that is red for it every
+/// week trains a reader to ignore red. The failure is printed in full all the same.
+fn excuse(example: &ExampleName, notice: &OutageNotice<'_>, path: Option<&Path>) -> Result<(), RunnerError> {
+    println!("==> {example}: {notice}");
+
+    match path {
+        Some(path) => write_report(path, &findings(example, &DriftLog::default(), Some(notice))).map_err(RunnerError::DriftReport),
         None => Ok(()),
     }
 }
@@ -197,6 +245,20 @@ enum RunnerError {
     /// An example could not be run.
     #[error(transparent)]
     Execution(#[from] ExecutionError),
+
+    /// An example could not be run, and the outage it declares does not cover why.
+    #[error("{failure}\n{gap}")]
+    Uncovered {
+        /// What the run failed with.
+        failure: ExecutionError,
+
+        /// Why the declared outage does not cover it.
+        gap: Gap,
+    },
+
+    /// Today's date could not be read off the system clock.
+    #[error("cannot read today's date off the system clock: {0}")]
+    Clock(jiff::Error),
 
     /// The output did not match the descriptor.
     #[error(transparent)]
@@ -290,6 +352,8 @@ mod tests {
                 RunnerError::Listing(_)
                 | RunnerError::ReleasePin(_)
                 | RunnerError::Execution(_)
+                | RunnerError::Uncovered { .. }
+                | RunnerError::Clock(_)
                 | RunnerError::Verification(_)
                 | RunnerError::Page(_)
                 | RunnerError::ExampleIndex(_)

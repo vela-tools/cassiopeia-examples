@@ -5,6 +5,14 @@ summary = "Read five live SensorThings services incrementally into one broker ev
 formats = ["sensorthings"]
 models = ["AirQualityObserved", "WeatherObserved", "WaterObserved", "FloodMonitoring"]
 
+# Four of the five services have stopped reporting. The run still works and writes the air quality
+# sensors, and the checks for everything the other four serve fail, so the outage shows at the verify
+# stage. The page's warning box says the same.
+[known-outage]
+reason = "STA_Weather, STA_Rain, STA_RainSewer and STA_WaterResource_v2 on sta.colife.org.tw have served no new reading since the evening of 2026-12-07, UTC"
+fails-at = "verify"
+until = "2027-01-31"
+
 [requirements]
 smart-data-models = true
 # The incremental read keeps cursors, so a container run mounts a host folder for them.

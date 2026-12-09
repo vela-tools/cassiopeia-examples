@@ -19,12 +19,19 @@ const SHELL_FENCE: &str = "```bash";
 /// The fence that closes any block.
 const FENCE: &str = "```";
 
+/// The line that opens a warning box, the GitHub alert the documentation site renders too.
+const WARNING_BOX: &str = "> [!WARNING]";
+
 /// Checks that a page still documents the run the descriptor declares.
 ///
 /// The page is the path for a reader who has neither the runner nor a Rust toolchain, so it has to
 /// carry both forms of the command verbatim. Comparing them here turns drift into a failed check
 /// instead of a reader running something that no longer works. The container form names `image`,
 /// the pinned release's, so a page cannot point a reader at a release it was not checked against.
+///
+/// An example that declares a known outage has to say so to its reader before anything else, in a
+/// warning box directly under the H1. Only the box's presence is checked, never its text or the
+/// declared date, so the check gives the same answer on every day.
 pub fn check(directory: &Path, descriptor: &Descriptor, image: &ContainerImage) -> Result<(), PageError> {
     let path = directory.join(PAGE_FILE);
 
@@ -47,6 +54,10 @@ pub fn check(directory: &Path, descriptor: &Descriptor, image: &ContainerImage) 
         });
     }
 
+    if descriptor.known_outage.is_some() && !warns_under_heading(&text) {
+        return Err(PageError::NoWarning { path });
+    }
+
     let blocks = shell_blocks(&text);
 
     for expected in [
@@ -59,6 +70,15 @@ pub fn check(directory: &Path, descriptor: &Descriptor, image: &ContainerImage) 
     }
 
     Ok(())
+}
+
+/// Whether the first line after the page's H1 that is not blank opens a warning box.
+fn warns_under_heading(text: &str) -> bool {
+    text.lines()
+        .skip_while(|line| !line.starts_with("# "))
+        .skip(1)
+        .find(|line| !line.trim().is_empty())
+        .is_some_and(|line| line.trim_end() == WARNING_BOX)
 }
 
 /// What a line does to the block being collected.
@@ -131,6 +151,13 @@ pub enum PageError {
         title: String,
     },
 
+    /// The example declares a known outage, and its page does not open with a warning box.
+    #[error("{path} declares a known outage, so it has to carry a \"> [!WARNING]\" box directly under its H1")]
+    NoWarning {
+        /// The page in question.
+        path: PathBuf,
+    },
+
     /// The page does not carry a command the descriptor declares.
     #[error("{path} does not document this command:\n\n{expected}\n")]
     MissingCommand {
@@ -143,7 +170,61 @@ pub enum PageError {
 
 #[cfg(test)]
 mod tests {
-    use crate::page::shell_blocks;
+    use crate::{
+        cassiopeia_release::CassiopeiaRelease,
+        container_image::ContainerImage,
+        descriptor::Descriptor,
+        page::{PAGE_FILE, PageError, check, shell_blocks},
+        runtime::{documented_container_command, documented_native_command},
+    };
+    use semver::Version;
+    use std::fs;
+    use tempfile::TempDir;
+
+    /// A descriptor without a known outage.
+    const DESCRIPTOR: &str = "[example]\ntitle = \"Reading a server\"\nlabel = \"l\"\nsummary = \"s\"\nformats = [\"sensorthings\"]\nmodels = [\"WaterObserved\"]\n\n[run]\nargs = [\"map\", \"--manifest\", \"manifest.json5\"]\n";
+
+    /// The block that declares one.
+    const OUTAGE: &str = "\n[known-outage]\nreason = \"the server is down\"\nfails-at = \"run\"\nuntil = \"2027-01-31\"\n";
+
+    /// The box a page with a declared outage opens with.
+    const BOX: &str = "> [!WARNING]\n> The server was down at the time of the release.\n\n";
+
+    /// Checks a page whose top is `top`, followed by the commands the descriptor declares, against
+    /// that descriptor.
+    fn checked(descriptor: &str, top: &str) -> Option<Result<(), PageError>> {
+        let descriptor: Descriptor = toml::from_str(descriptor).ok()?;
+        let image = ContainerImage::release(&CassiopeiaRelease::from(Version::new(1, 0, 0)));
+        let native = documented_native_command(&descriptor.run);
+        let container = documented_container_command(&descriptor.run, &descriptor.requirements, descriptor.network(), &image);
+        let page = format!("# Reading a server\n\n{top}Prose.\n\n```bash\n{native}\n```\n\n```bash\n{container}\n```\n");
+        let directory = TempDir::new().ok()?;
+        fs::write(directory.path().join(PAGE_FILE), page).ok()?;
+
+        Some(check(directory.path(), &descriptor, &image))
+    }
+
+    #[test]
+    fn a_page_declaring_an_outage_with_a_box_under_its_heading_passes() {
+        assert!(checked(&format!("{DESCRIPTOR}{OUTAGE}"), BOX).is_some_and(|outcome| outcome.is_ok()));
+    }
+
+    #[test]
+    fn a_page_declaring_an_outage_without_a_box_fails() {
+        assert!(checked(&format!("{DESCRIPTOR}{OUTAGE}"), "").is_some_and(|outcome| matches!(outcome, Err(PageError::NoWarning { .. }))));
+    }
+
+    #[test]
+    fn a_page_declaring_an_outage_with_the_box_below_its_first_paragraph_fails() {
+        let top = format!("An opening paragraph.\n\n{BOX}");
+
+        assert!(checked(&format!("{DESCRIPTOR}{OUTAGE}"), &top).is_some_and(|outcome| matches!(outcome, Err(PageError::NoWarning { .. }))));
+    }
+
+    #[test]
+    fn a_page_without_a_declared_outage_needs_no_box() {
+        assert!(checked(DESCRIPTOR, "").is_some_and(|outcome| outcome.is_ok()));
+    }
 
     #[test]
     fn a_shell_fence_is_collected_without_its_delimiters() {

@@ -1,5 +1,5 @@
 use crate::{assertion_target::AssertionTarget, entity_id::EntityId, example_name::ExampleName};
-use derive_more::Display;
+use derive_more::{Display, IntoIterator};
 use serde::Serialize;
 
 /// One difference a run found that did not stop it.
@@ -45,8 +45,9 @@ pub enum DriftKind {
 }
 
 /// Every drift one run found, in the order the assertions were checked.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Display, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Display, IntoIterator, Serialize)]
 #[display("{}", _0.iter().map(Drift::to_string).collect::<Vec<String>>().join("\n"))]
+#[into_iterator(ref)]
 #[serde(transparent)]
 pub struct DriftLog(Vec<Drift>);
 

@@ -135,6 +135,8 @@ jobs:
             jq -s 'add // []' "${reports[@]}" > merged.json
           fi
           echo "count=$(jq 'length' merged.json)" >> "$GITHUB_OUTPUT"
+          jq -r '.[] | select(has("target")) | "| \(.example) | \(.target | to_entries[0].value) | \(if .kind.kind == "entity-count" then "\(.kind.found) entities, the descriptor declares \(.kind.declared)" else "no longer holds \(.kind.declared)" end) |"' merged.json > drift.md
+          jq -r '.[] | select(has("outage")) | "| \(.example) | \(if .outage.state == "held" then "held: the run failed at the \(.outage.declared["fails-at"]) stage, as declared" elif .outage.state == "over" then "over: the run passed, and the block can go" else "expired: the run passed, and the block can go" end) | \(.outage.declared.until) | \(.outage.declared.reason | gsub("\\|"; "\\|")) | \(.outage.failure // "" | gsub("[\r\n]+"; " ") | gsub("\\|"; "\\|")) |"' merged.json > outages.md
       - name: Write the run summary
         run: |
           {
@@ -142,10 +144,19 @@ jobs:
             echo
             if [ "$(jq 'length' merged.json)" -eq 0 ]; then
               echo "Every example matched what its descriptor declares."
-            else
+            fi
+            if [ -s drift.md ]; then
               echo "| Example | Checked | What moved |"
               echo "| --- | --- | --- |"
-              jq -r '.[] | "| \(.example) | \(.target | to_entries[0].value) | \(if .kind.kind == "entity-count" then "\(.kind.found) entities, the descriptor declares \(.kind.declared)" else "no longer holds \(.kind.declared)" end) |"' merged.json
+              cat drift.md
+            fi
+            if [ -s outages.md ]; then
+              echo
+              echo "### Known outages"
+              echo
+              echo "| Example | Outcome | Declared until | Reason | Failure |"
+              echo "| --- | --- | --- | --- | --- |"
+              cat outages.md
             fi
           } >> "$GITHUB_STEP_SUMMARY"
       # One issue, found by its label rather than by anything carried between runs, so a re-run that
@@ -171,13 +182,23 @@ jobs:
           fi
 
           {
-            echo "The examples below still pass. Their sources have moved, and the descriptors say something the runs no longer find."
-            echo
-            echo "| Example | Checked | What moved |"
-            echo "| --- | --- | --- |"
-            jq -r '.[] | "| \(.example) | \(.target | to_entries[0].value) | \(if .kind.kind == "entity-count" then "\(.kind.found) entities, the descriptor declares \(.kind.declared)" else "no longer holds \(.kind.declared)" end) |"' merged.json
-            echo
-            echo "Maintained by the [examples workflow](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}); it closes this issue once nothing drifts."
+            if [ -s drift.md ]; then
+              echo "The examples below still pass. Their sources have moved, and the descriptors say something the runs no longer find."
+              echo
+              echo "| Example | Checked | What moved |"
+              echo "| --- | --- | --- |"
+              cat drift.md
+              echo
+            fi
+            if [ -s outages.md ]; then
+              echo "The examples below declare a known outage of their source. A held outage is a run that failed where its descriptor says the outage makes it fail, and passed for it. An outage that is over or expired is a run that passed, so its \`[known-outage]\` block can go."
+              echo
+              echo "| Example | Outcome | Declared until | Reason | Failure |"
+              echo "| --- | --- | --- | --- | --- |"
+              cat outages.md
+              echo
+            fi
+            echo "Maintained by the [examples workflow](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}); it closes this issue once nothing drifts and no outage is reported."
           } > body.md
 
           if [ -n "$open" ]; then

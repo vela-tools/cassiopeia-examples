@@ -3,6 +3,7 @@ use crate::{
     license_identifier::LicenseIdentifier,
     program_name::ProgramName,
     publisher_name::PublisherName,
+    run_stage::RunStage,
     shell_command::ShellCommand,
     volatility::Volatility,
 };
@@ -309,15 +310,29 @@ pub enum DatasetError {
     },
 }
 
+impl DatasetError {
+    /// The fetch stage, for a publisher that did not serve the file or a command that could not
+    /// produce it; nothing for the host's own shell or disk, which no outage explains.
+    pub const fn stage(&self) -> Option<RunStage> {
+        match self {
+            DatasetError::Unreachable { .. } | DatasetError::CommandFailed { .. } => Some(RunStage::Fetch),
+            DatasetError::NoShell { .. } | DatasetError::Unwritable { .. } => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::{
         dataset::{Dataset, DatasetError, download},
         example_name::ExampleName,
+        publisher_name::PublisherName,
+        run_stage::RunStage,
         volatility::Volatility,
     };
-    use std::fs;
+    use std::{fs, io, path::PathBuf};
     use tempfile::TempDir;
+    use url::Url;
 
     fn name() -> Option<ExampleName> {
         ExampleName::try_from("28-json-advanced-schema".to_owned()).ok()
@@ -434,5 +449,44 @@ mod tests {
         );
 
         assert!(declared.is_none());
+    }
+
+    #[test]
+    fn a_file_the_publisher_did_not_serve_fails_at_the_fetch_stage() {
+        let failure = ExampleName::try_from("35-netcdf-masked-cells".to_owned())
+            .ok()
+            .zip(Url::parse("https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.nc").ok())
+            .zip(PublisherName::try_from("NOAA".to_owned()).ok())
+            .map(|((example, url), publisher)| DatasetError::Unreachable {
+                example,
+                url: Box::new(url),
+                publisher,
+                reason: "404 Not Found".to_owned(),
+            });
+
+        assert_eq!(failure.and_then(|failure| failure.stage()), Some(RunStage::Fetch));
+    }
+
+    #[test]
+    fn a_command_that_could_not_produce_its_file_fails_at_the_fetch_stage() {
+        let failure = DatasetError::CommandFailed {
+            file: PathBuf::from("data/amenities.csv"),
+            code: Some(22),
+        };
+
+        assert_eq!(failure.stage(), Some(RunStage::Fetch));
+    }
+
+    #[test]
+    fn a_host_that_cannot_start_a_shell_or_write_the_file_has_no_stage() {
+        let shell = DatasetError::NoShell {
+            source: io::Error::other("not found"),
+        };
+        let disk = DatasetError::Unwritable {
+            path: PathBuf::from("data/amenities.csv"),
+            source: io::Error::other("read-only"),
+        };
+
+        assert_eq!((shell.stage(), disk.stage()), (None, None));
     }
 }

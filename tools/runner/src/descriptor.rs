@@ -3,6 +3,7 @@ use crate::{
     context_broker::ContextBroker,
     dataset::Dataset,
     example::Example,
+    known_outage::KnownOutage,
     output::Output,
     poll_schedule::PollSchedule,
     preparation::Preparation,
@@ -28,6 +29,11 @@ pub const DESCRIPTOR_FILE: &str = "example.toml";
 pub struct Descriptor {
     /// What the example teaches, and where the documentation site places it.
     pub example: Example,
+
+    /// A declaration that the example's source is down for a while, so the run's failure at the
+    /// declared stage passes until the declared day. The page carries a warning box saying so.
+    #[serde(default)]
+    pub known_outage: Option<KnownOutage>,
 
     /// What the run needs beyond Cassiopeia itself.
     #[serde(default)]
@@ -109,7 +115,7 @@ pub enum DescriptorError {
 
 #[cfg(test)]
 mod tests {
-    use crate::{descriptor::Descriptor, entity_count::EntityCount, source_format::SourceFormat};
+    use crate::{descriptor::Descriptor, entity_count::EntityCount, run_stage::RunStage, source_format::SourceFormat};
 
     const DESCRIPTOR: &str = r#"
 [example]
@@ -165,6 +171,24 @@ contains = ["urn:ngsi-ld:ChemicalElement:H"]
                 .map(|descriptor| (descriptor.datasets.len(), descriptor.outputs.len(), descriptor.preparation.len()))
                 .ok(),
             Some((0, 0, 0))
+        );
+    }
+
+    #[test]
+    fn a_descriptor_without_a_known_outage_declares_none() {
+        let descriptor: Result<Descriptor, _> = toml::from_str(DESCRIPTOR);
+
+        assert!(descriptor.is_ok_and(|descriptor| descriptor.known_outage.is_none()));
+    }
+
+    #[test]
+    fn a_known_outage_block_is_read_into_the_descriptor() {
+        let text = format!("{DESCRIPTOR}\n[known-outage]\nreason = \"the server is down\"\nfails-at = \"verify\"\nuntil = \"2027-01-31\"\n");
+        let descriptor: Result<Descriptor, _> = toml::from_str(&text);
+
+        assert_eq!(
+            descriptor.ok().and_then(|descriptor| descriptor.known_outage).map(|outage| outage.fails_at),
+            Some(RunStage::Verify)
         );
     }
 

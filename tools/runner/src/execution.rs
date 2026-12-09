@@ -12,6 +12,7 @@ use crate::{
     preparation::Preparation,
     previous_output::{PreviousOutputError, remove_previous_outputs},
     program_name::ProgramName,
+    run_stage::RunStage,
     runtime::{Runtime, invocation},
     scheduled_run::{ScheduledRunError, run_bounded},
     verification::{VerificationError, verify_all},
@@ -41,6 +42,16 @@ pub enum OutputPolicy {
 
     /// Leave the output unchecked.
     Trust,
+}
+
+/// What Cassiopeia is invoked for, which decides what its failure is reported as.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Purpose {
+    /// Downloading the Smart Data Models catalog, which no source of the example takes part in.
+    Catalog,
+
+    /// The mapping run the example is about.
+    Mapping,
 }
 
 /// Downloads an example's datasets, naming each publisher and licence as it goes.
@@ -99,7 +110,7 @@ pub fn run(
 
     if entry.descriptor.requirements.smart_data_models {
         println!("==> {}: downloading the Smart Data Models catalog", entry.name);
-        execute(entry, runtime, &catalog_arguments()?, &mounts, image)?;
+        execute(entry, runtime, &catalog_arguments()?, &mounts, image, Purpose::Catalog)?;
     }
 
     remove_previous_outputs(&entry.directory, &entry.descriptor.outputs)?;
@@ -107,7 +118,7 @@ pub fn run(
     println!("==> {}: running ({runtime})", entry.name);
     match entry.descriptor.schedule {
         Some(schedule) => execute_scheduled(entry, runtime, &mounts, image, schedule)?,
-        None => execute(entry, runtime, &entry.descriptor.run.args, &mounts, image)?,
+        None => execute(entry, runtime, &entry.descriptor.run.args, &mounts, image, Purpose::Mapping)?,
     }
 
     let drift = match outputs {
@@ -198,7 +209,14 @@ fn catalog_arguments() -> Result<Vec<CommandLineToken>, CommandLineTokenError> {
 }
 
 /// Invokes Cassiopeia in the example directory, under whichever runtime was asked for.
-fn execute(entry: &ExampleEntry, runtime: Runtime, arguments: &[CommandLineToken], mounts: &[HostMount], image: &ContainerImage) -> Result<(), ExecutionError> {
+fn execute(
+    entry: &ExampleEntry,
+    runtime: Runtime,
+    arguments: &[CommandLineToken],
+    mounts: &[HostMount],
+    image: &ContainerImage,
+    purpose: Purpose,
+) -> Result<(), ExecutionError> {
     let invocation = invocation(
         runtime,
         &entry.directory,
@@ -218,13 +236,13 @@ fn execute(entry: &ExampleEntry, runtime: Runtime, arguments: &[CommandLineToken
             source,
         })?;
 
-    if status.success() {
-        Ok(())
-    } else {
-        Err(ExecutionError::RunFailed {
-            program: invocation.program,
-            code: status.code(),
-        })
+    let program = invocation.program;
+    let code = status.code();
+
+    match (status.success(), purpose) {
+        (true, Purpose::Catalog | Purpose::Mapping) => Ok(()),
+        (false, Purpose::Catalog) => Err(ExecutionError::CatalogFailed { program, code }),
+        (false, Purpose::Mapping) => Err(ExecutionError::RunFailed { program, code }),
     }
 }
 
@@ -306,6 +324,16 @@ pub enum ExecutionError {
         source: io::Error,
     },
 
+    /// The Smart Data Models catalog could not be downloaded.
+    #[error("the Smart Data Models catalog download failed: {program} exited with {}", match code { Some(code) => code.to_string(), None => "a signal".to_owned() })]
+    CatalogFailed {
+        /// The program that was invoked.
+        program: ProgramName,
+
+        /// Its exit code, when it had one.
+        code: Option<i32>,
+    },
+
     /// The run itself failed.
     #[error("{program} exited with {}", match code { Some(code) => code.to_string(), None => "a signal".to_owned() })]
     RunFailed {
@@ -317,18 +345,53 @@ pub enum ExecutionError {
     },
 }
 
+impl ExecutionError {
+    /// The stage of the run the failure belongs to, when it is one a source can cause.
+    ///
+    /// The catalog download has a failure of its own for this: it goes through the same invocation
+    /// as the mapping, and a declared outage of the mapping's source must never cover it.
+    pub const fn stage(&self) -> Option<RunStage> {
+        match self {
+            ExecutionError::Dataset(failure) => failure.stage(),
+            ExecutionError::Scheduled(failure) => failure.stage(),
+            ExecutionError::RunFailed { .. } => Some(RunStage::Run),
+            ExecutionError::Verification(_) => Some(RunStage::Verify),
+            ExecutionError::HostCache(_)
+            | ExecutionError::PreviousOutput(_)
+            | ExecutionError::InstalledRelease(_)
+            | ExecutionError::Broker(_)
+            | ExecutionError::Token(_)
+            | ExecutionError::PreparationFailed { .. }
+            | ExecutionError::NotExecutable { .. }
+            | ExecutionError::CatalogFailed { .. } => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::{
+        assertion_target::AssertionTarget,
+        broker_stack::BrokerStackError,
         cassiopeia_release::CassiopeiaRelease,
+        command_line_token::CommandLineTokenError,
         container_image::ContainerImage,
+        dataset::DatasetError,
         descriptor::Descriptor,
         example_name::ExampleName,
         execution::{DatasetPolicy, ExecutionError, OutputPolicy, catalog_arguments, run},
+        host_cache::{HostCache, HostCacheError},
+        installed_release::InstalledReleaseError,
         listing::ExampleEntry,
+        previous_output::PreviousOutputError,
+        program_name::ProgramName,
+        run_stage::RunStage,
         runtime::Runtime,
+        scheduled_run::ScheduledRunError,
+        verification::VerificationError,
     };
     use semver::Version;
+    use std::{io, path::PathBuf};
     use tempfile::TempDir;
 
     /// An example whose preparation step fails before anything is invoked.
@@ -384,5 +447,84 @@ args = ["map"]
                 .ok(),
             Some(vec!["sdm".to_owned(), "download".to_owned()])
         );
+    }
+
+    #[test]
+    fn a_dataset_the_publisher_did_not_serve_fails_at_the_fetch_stage() {
+        let failure = ExecutionError::Dataset(DatasetError::CommandFailed {
+            file: PathBuf::from("data/amenities.csv"),
+            code: Some(22),
+        });
+
+        assert_eq!(failure.stage(), Some(RunStage::Fetch));
+    }
+
+    #[test]
+    fn a_mapping_run_that_exits_non_zero_fails_at_the_run_stage() {
+        let failure = ExecutionError::RunFailed {
+            program: ProgramName::Docker,
+            code: Some(1),
+        };
+
+        assert_eq!(failure.stage(), Some(RunStage::Run));
+    }
+
+    #[test]
+    fn a_scheduled_run_that_stops_badly_fails_at_the_run_stage() {
+        let failure = ExecutionError::Scheduled(ScheduledRunError::StoppedBadly {
+            program: ProgramName::Docker,
+            code: 1,
+        });
+
+        assert_eq!(failure.stage(), Some(RunStage::Run));
+    }
+
+    #[test]
+    fn an_output_check_that_fails_fails_at_the_verify_stage() {
+        let failure = ExecutionError::Verification(VerificationError::TooFewEntities {
+            target: AssertionTarget::File(PathBuf::from("out/WaterObserved.jsonld")),
+            fewest: 110,
+            found: 3,
+        });
+
+        assert_eq!(failure.stage(), Some(RunStage::Verify));
+    }
+
+    #[test]
+    fn every_failure_outside_fetch_run_and_verify_has_no_stage() {
+        let outside = [
+            ExecutionError::CatalogFailed {
+                program: ProgramName::Docker,
+                code: Some(1),
+            },
+            ExecutionError::HostCache(HostCacheError::Homeless { cache: HostCache::Cursors }),
+            ExecutionError::PreviousOutput(PreviousOutputError::Unremovable {
+                path: PathBuf::from("out/WaterObserved.jsonld"),
+                source: io::Error::other("busy"),
+            }),
+            ExecutionError::InstalledRelease(InstalledReleaseError::VersionFailed { code: Some(1) }),
+            ExecutionError::Broker(BrokerStackError::ComposeFailed {
+                compose: PathBuf::from("docker-compose.yaml"),
+                code: Some(1),
+            }),
+            ExecutionError::Token(CommandLineTokenError::Empty),
+            ExecutionError::PreparationFailed {
+                description: "unzipping the archive".to_owned(),
+                code: Some(1),
+            },
+            ExecutionError::NotExecutable {
+                program: ProgramName::Sh,
+                source: io::Error::other("not found"),
+            },
+            ExecutionError::Dataset(DatasetError::NoShell {
+                source: io::Error::other("not found"),
+            }),
+            ExecutionError::Scheduled(ScheduledRunError::NotExecutable {
+                program: ProgramName::Docker,
+                source: io::Error::other("not found"),
+            }),
+        ];
+
+        assert!(outside.iter().all(|failure| failure.stage().is_none()));
     }
 }

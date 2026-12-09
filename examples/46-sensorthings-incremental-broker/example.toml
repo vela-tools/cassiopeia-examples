@@ -5,6 +5,15 @@ summary = "Read each new river gauge reading once, every five minutes, into a br
 formats = ["sensorthings"]
 models = ["WaterObserved"]
 
+# The publisher's server is offline: every request is redirected to a maintenance notice, so every
+# cycle fails. The manifest carries on past a failed cycle, and the interrupted run still exits
+# non-zero for it, so the run fails at the run stage rather than at the checks. The page's warning box
+# says the same.
+[known-outage]
+reason = "kshww2.thueringen.de redirects every request to a notice that access is suspended while the server is patched against CVE-2026-109618 and CVE-2026-109619"
+fails-at = "run"
+until = "2027-01-31"
+
 [requirements]
 smart-data-models = true
 # The incremental read keeps cursors, so a container run mounts a host folder for them.
