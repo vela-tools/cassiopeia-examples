@@ -115,34 +115,33 @@ The mapping reads the Thing's `id`, `name`, `description`, `location`, and the `
 ## One Device per Thing
 
 ```json5
-identity: {
-    entityName: "bgs-{{ thing.id }}",
-},
+id: "urn:ngsi-ld:Device:bgs-{{ thing.id }}",
+dataModel: "dataModel.Device/Device",
 ```
 
-BGS renames a Thing as its state changes, adding `(retired)` to a station that stopped, so the server's id is the identity. Most of the mapping copies the Thing's members: `name`, `description`, `location`, `serialNumber` from `serial_no`, `provider` from the provider's name, and `dateFirstUsed` from `observation_start_date`. A member the Thing does not have, such as a serial number on most loggers or the GasClam's Location, is left out of its Device.
+BGS renames a Thing as its state changes, adding `(retired)` to a station that stopped, so the server's id is the identifier. `dataModel` names the Smart Data Model, and the entity takes the type `Device` from it. Most of the mapping copies the Thing's members: `name`, `description`, `location`, `serialNumber` from `serial_no`, `provider` from the provider's name, and `dateFirstUsed` from `observation_start_date`. A member the Thing does not have, such as a serial number on most loggers or the GasClam's Location, is left out of its Device. `serialNumber` reads the value `as: "string"`, because a serial number is a code, such as `0021924037` with its leading zeros, and the model gives it as text, so it stays text if a server sends one as a bare number. The other members are text already and are written as they are.
 
 `Device` requires `controlledProperty`, a list of values from a fixed set, and a Thing without readings has to have one too. Every Thing carries a monitoring `category`, so the list is chosen by category:
 
 ```json5
 controlledProperty: {
-    source: "{% set category = thing.properties.category %}{% if category == 'Groundwater Monitoring' and 'Water Temperature Logger' in thing.name %}[\"temperature\"]{% elif category == 'Groundwater Monitoring' %}[\"waterLevel\", \"temperature\"]{% elif category == 'DTS Monitoring' or category == 'DTC Monitoring' %}[\"temperature\"]{% elif category == 'Barometer' %}[\"atmosphericPressure\"]{% elif category == 'Weather Station' %}[\"weatherConditions\"]{% elif category == 'Soil Gas Monitoring' or category == 'Atmospheric Monitoring' %}[\"airPollution\"]{% elif category == 'ERT Monitoring' %}[\"conductivity\"]{% endif %}",
-    transformation: "array",
+    value: "{% set category = thing.properties.category %}{% if category == 'Groundwater Monitoring' and 'Water Temperature Logger' in thing.name %}[\"temperature\"]{% elif category == 'Groundwater Monitoring' %}[\"waterLevel\", \"temperature\"]{% elif category == 'DTS Monitoring' or category == 'DTC Monitoring' %}[\"temperature\"]{% elif category == 'Barometer' %}[\"atmosphericPressure\"]{% elif category == 'Weather Station' %}[\"weatherConditions\"]{% elif category == 'Soil Gas Monitoring' or category == 'Atmospheric Monitoring' %}[\"airPollution\"]{% elif category == 'ERT Monitoring' %}[\"conductivity\"]{% endif %}",
+    as: "array",
 },
 ```
 
-The template writes the list as JSON text, which the `array` transformation reads as an array. The set has no value for soil gas or for ground resistivity, so the gas probes take `airPollution` and the resistivity arrays `conductivity`, the nearest values it has. The published model forces that choice; the server itself says nothing about it. A Thing whose category the lookup does not know would get no `controlledProperty`. It would fail validation and stop the run, and the lookup would then need another line.
+The template writes the list as JSON text, which `as: "array"` reads as an array. `deviceCategory` needs no template: its `value` is the literal array `["sensor"]`. The set has no value for soil gas or for ground resistivity, so the gas probes take `airPollution` and the resistivity arrays `conductivity`, the nearest values it has. The published model forces that choice; the server itself says nothing about it. A Thing whose category the lookup does not know would get no `controlledProperty`. It would fail validation and stop the run, and the lookup would then need another line.
 
 ## When a station last reported
 
 ```json5
 dateLastValueReported: {
-    source: "{% if readings %}{% set_global latest = '' %}{% for key, reading in readings %}{% if reading.datastream.phenomenonTime %}{% set end = reading.datastream.phenomenonTime | split(pat='/') | last %}{% if latest == '' or end > latest %}{% set_global latest = end %}{% endif %}{% endif %}{% endfor %}{{ latest }}{% endif %}",
-    transformation: "datetime",
+    value: "{% if readings %}{% set_global latest = '' %}{% for key, reading in readings %}{% if reading.datastream.phenomenonTime %}{% set end = reading.datastream.phenomenonTime | split(pat='/') | last %}{% if latest == '' or end > latest %}{% set_global latest = end %}{% endif %}{% endif %}{% endfor %}{{ latest }}{% endif %}",
+    valueType: "DateTime",
 },
 ```
 
-The end of a Datastream's `phenomenonTime` is the time of its last Observation, so the latest end over a Thing's readings is when the station last reported. This server also gives a `phenomenonTime` to Datastreams that serve no Observation at all, but a latest read gives no reading for a data stream without a newest Observation, so those never reach the template. The end of an interval is the instant after its `/`. An instant holds no `/`, so `last` returns it whole. The filters fail on a missing field, so the template passes over a Datastream without a `phenomenonTime`. It also passes over a Thing without readings, because a loop over a missing field fails too. No Datastream of this server reaches the present. Most of its stations report in batches or have stopped, and an old `dateLastValueReported` shows that plainly.
+The end of a Datastream's `phenomenonTime` is the time of its last Observation, so the latest end over a Thing's readings is when the station last reported. This server also gives a `phenomenonTime` to Datastreams that serve no Observation at all, but a latest read gives no reading for a data stream without a newest Observation, so those never reach the template. The end of an interval is the instant after its `/`. An instant holds no `/`, so `last` returns it whole. The loop renders text, and `valueType: "DateTime"` reads that text as a date and time (see [Read dates and times](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#read-dates-and-times)). The filters fail on a missing field, so the template passes over a Datastream without a `phenomenonTime`. It also passes over a Thing without readings, because a loop over a missing field fails too. No Datastream of this server reaches the present. Most of its stations report in batches or have stopped, and an old `dateLastValueReported` shows that plainly.
 
 ## The MultiDatastreams the run does not read
 

@@ -69,34 +69,27 @@ That is why the run summary shows 39 input records but only 36 fragments.
 
 ## Four small mappings
 
-Each mapping reads the placemark's name and geometry through its folder namespace. Station and restroom labels include a category prefix and a non-breaking space, so an anchored strip removes the prefix while preserving the rest of the name:
+Each mapping reads the placemark's name and geometry through its folder namespace, and builds the entity `id` from the name. Station and restroom labels include a category prefix and a non-breaking space, so an anchored strip removes the prefix while preserving the rest of the name:
 
 ```json5
 // station.json5, "Citi Bike - W 15 St & 10 Ave" becomes "W 15 St & 10 Ave"
-identity: {
-    entityName: "{{ citi_bike_stations.properties.name | regex_replace(pattern='^Citi Bike[^0-9A-Za-z]+', rep='') | trim | clean }}",
-},
-attributes: {
+citiBikeStation: {
+    id: "urn:ngsi-ld:CitiBikeStation:{{ citi_bike_stations.properties.name | regex_replace(pattern='^Citi Bike[^0-9A-Za-z]+', rep='') | trim | ascii_id }}",
+    type: "CitiBikeStation",
     name: {
-        source: "{{ citi_bike_stations.properties.name | regex_replace(pattern='^Citi Bike[^0-9A-Za-z]+', rep='') | trim }}",
-        type: "Property",
-        transformation: "string",
+        value: "{{ citi_bike_stations.properties.name | regex_replace(pattern='^Citi Bike[^0-9A-Za-z]+', rep='') | trim }}",
     },
-    location: {
-        source: "{{ citi_bike_stations.geometry }}",
-        type: "GeoProperty",
-        transformation: "geometry",
-    },
+    location: { type: "GeoProperty", value: "{{ citi_bike_stations.geometry }}" },
 },
 ```
+
+The names hold spaces and punctuation, so the `ascii_id` filter cleans each one to an identifier segment: `W 15 St & 10 Ave` becomes `W15St10Ave` and `9/11 Memorial` becomes `911Memorial` ([Identifier segments](https://vela-tools.github.io/cassiopeia/docs/guides/templates#identifier-segments)). Without it, each inserted value would be percent-encoded instead (ETSI GS CIM 009 v1.9.1 clause 4.5.1).
 
 The sight mapping reads name and location directly. The rental mapping cannot key on the name alone: the owner pinned three shops at two branches each under the same name, and a name-only identity would merge each pair into one entity at one of its two locations. It appends the geohash of the placemark's point instead, the same suffix that [keeping same-named entities apart](../02-json-id-collision/example.md) uses for cities:
 
 ```json5
 // rental.json5, "Bike Rent NYC" at two branches becomes two entities
-identity: {
-    entityName: "{{ where_to_get_bikes.properties.name | trim | clean }}-{{ geohash(lat=where_to_get_bikes.geometry.coordinates[1], lon=where_to_get_bikes.geometry.coordinates[0]) }}",
-},
+id: "urn:ngsi-ld:BikeRentalShop:{{ where_to_get_bikes.properties.name | trim | ascii_id }}-{{ geohash(lat=where_to_get_bikes.geometry.coordinates[1], lon=where_to_get_bikes.geometry.coordinates[0]) }}",
 ```
 
 A placemark's point has the GeoJSON shape, longitude first, so `coordinates[1]` is the latitude and `coordinates[0]` the longitude.

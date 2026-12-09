@@ -25,84 +25,45 @@ This file has two details that need special handling. It is encoded as Latin-1 (
 
 ## The encoding is detected for you
 
-Cassiopeia inspects the delimiter, quoting, and encoding before reading records. It decodes the Latin-1 file as UTF-8 during ingest, preserving the `°` in the headers. Later, the `float` transformation reads `241,6` as `241.6`.
+Cassiopeia inspects the delimiter, quoting, and encoding before reading records. It decodes the Latin-1 file as UTF-8 during ingest, preserving the `°` in the headers. It reads whole numbers such as `2014` as numbers, but a value with a decimal comma such as `241,6` stays text until the mapping reads it with `as: "number"`, which turns it into `241.6`.
 
 ## Addressing an awkward column
 
 A bare `{{ Totale }}` works for a simple column name. It cannot address `N° giorni con precipitazione`, because spaces and `°` are not valid identifier characters. Use `this['...']` with the exact header instead:
 
 ```json5
-rainyDays: {
-    source: "{{ this['N° giorni con precipitazione'] }}",
-    type: "Property",
-    transformation: "integer",
-},
+rainyDays: { value: "{{ this['N° giorni con precipitazione'] }}" },
 ```
 
 The bracketed name is the real header, including its parentheses, `>=`, and other punctuation:
 
 ```json5
-intenseDays: {
-    source: "{{ this['N° giorni con precipitazione intensa (>= 20 mm/g)'] }}",
-    type: "Property",
-    transformation: "integer",
-},
+intenseDays: { value: "{{ this['N° giorni con precipitazione intensa (>= 20 mm/g)'] }}" },
 ```
 
 Cassiopeia keeps a header's text as written, apart from the spaces around it, so the text inside the brackets must match the header exactly.
 
 ## Write the mapping
 
-The full mapping is in [precipitation.json5](precipitation.json5). It uses year and month for identity, parses the year, month, and counts as integers, and parses the millimetre readings as floats. `MonthlyPrecipitationObserved` is a custom type name, so there is no published schema to validate against.
+The full mapping is in [precipitation.json5](precipitation.json5). It uses year and month for the identifier, copies the year, month, and counts as the numbers the CSV reader found, and reads the millimetre readings with `as: "number"`. `MonthlyPrecipitationObserved` is a custom type name, so there is no published schema to validate against.
 
 ```json5
 {
-    version: "v4",
-    dataModel: "MonthlyPrecipitationObserved",
-    identity: {
-        entityName: "{{ Anno }}-{{ Mese }}",
-    },
-    attributes: {
-        year: {
-            source: "{{ Anno }}",
-            type: "Property",
-            transformation: "integer",
-        },
-        month: {
-            source: "{{ Mese }}",
-            type: "Property",
-            transformation: "integer",
-        },
-        totalRainfall: {
-            // The Italian source writes decimals with a comma, for example "241,6".
-            source: "{{ Totale }}",
-            type: "Property",
-            transformation: "float",
-        },
-        maxDaily: {
-            source: "{{ this['Massima giornaliera'] }}",
-            type: "Property",
-            transformation: "float",
-        },
-        rainyDays: {
-            source: "{{ this['N° giorni con precipitazione'] }}",
-            type: "Property",
-            transformation: "integer",
-        },
-        rainyHours: {
-            source: "{{ this['N° ore con precipitazione'] }}",
-            type: "Property",
-            transformation: "integer",
-        },
-        intenseDays: {
-            source: "{{ this['N° giorni con precipitazione intensa (>= 20 mm/g)'] }}",
-            type: "Property",
-            transformation: "integer",
-        },
-        intenseHours: {
-            source: "{{ this['N° ore con precipitazione intensa (>= 5 mm/h)'] }}",
-            type: "Property",
-            transformation: "integer",
+    version: "v5",
+    entities: {
+        monthlyPrecipitationObserved: {
+            id: "urn:ngsi-ld:MonthlyPrecipitationObserved:{{ Anno }}-{{ Mese }}",
+            type: "MonthlyPrecipitationObserved",
+            year: { value: "{{ Anno }}" },
+            month: { value: "{{ Mese }}" },
+            // The Italian source writes decimals with a comma, for example "241,6". Such a value
+            // stays text until `as: "number"` reads it.
+            totalRainfall: { value: "{{ Totale }}", as: "number" },
+            maxDaily: { value: "{{ this['Massima giornaliera'] }}", as: "number" },
+            rainyDays: { value: "{{ this['N° giorni con precipitazione'] }}" },
+            rainyHours: { value: "{{ this['N° ore con precipitazione'] }}" },
+            intenseDays: { value: "{{ this['N° giorni con precipitazione intensa (>= 20 mm/g)'] }}" },
+            intenseHours: { value: "{{ this['N° ore con precipitazione intensa (>= 5 mm/h)'] }}" },
         },
     },
 }
@@ -187,4 +148,4 @@ The run creates `out/MonthlyPrecipitationObserved.json`, one entity per month. `
 }
 ```
 
-The degree signs, punctuation, and Latin-1 encoding are preserved without special preprocessing. `totalRainfall` is `241.6`, parsed from `241,6`, and the counts come from headers that require bracket notation. A blank count omits its attribute, so months with no intense-rainfall hours have no value for it.
+The degree signs, punctuation, and Latin-1 encoding are preserved without special preprocessing. `totalRainfall` is `241.6`, read from `241,6`, and the counts come from headers that require bracket notation. A blank count omits its attribute, so months with no intense-rainfall hours have no value for it.

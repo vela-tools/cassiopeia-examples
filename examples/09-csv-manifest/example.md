@@ -41,37 +41,32 @@ The airport columns, in order, are: id, name, city, country, IATA code, ICAO cod
 
 A mapping normally reads a source field by name, such as `{{ city }}`. A headerless file has no field names, so the mapping uses zero-based positions: `this[0]` is the first column, `this[1]` the second, and so on. Cassiopeia recognizes that the first row is data and keeps it as a record.
 
-The airport identity and name are the first two columns:
+The airport identifier and name are the first two columns:
 
 ```json5
-identity: {
-    entityName: "{{ this[0] }}",
-},
-attributes: {
-    name: {
-        source: "{{ this[1] }}",
-        type: "Property",
-        transformation: "string",
-    },
+airport: {
+    id: "urn:ngsi-ld:Airport:{{ this[0] }}",
+    dataModel: "dataModel.Aeronautics/Airport",
+    name: { value: "{{ this[1] }}" },
     // ...
-}
+},
 ```
+
+The `id` is a URI template: the column's value is inserted into the literal text and percent-encoded, which leaves an OpenFlights id, a plain integer, unchanged. The `dataModel` names the published model, qualified by the repository that publishes it, so validation finds its schema and the entity takes the model's type, `Airport`.
 
 ## Keep only well-formed codes
 
-The IATA and ICAO codes are optional, but present values must have a fixed shape. The schema expects three uppercase letters for `codeIATA` and four for `codeICAO`. Since the source contains blanks, `\N`, `-`, `N/A`, and real codes, each mapping uses `matching` to keep only values that fit.
+The IATA and ICAO codes are optional, but present values must have a fixed shape. The schema expects three uppercase letters for `codeIATA` and four for `codeICAO`. Since the source contains blanks, `\N`, `-`, `N/A`, and real codes, each mapping uses `matching` to keep only values that fit. A value that passes the test is text, and a template whose output is one expression keeps its value's type, so the attribute needs no reading to stay a string.
 
 ```json5
-codeIATA: {
-    source: "{% if this[4] is string and this[4] is matching(pat='^[A-Z]{3}$') %}{{ this[4] }}{% endif %}",
-    type: "Property",
-    transformation: "string",
-},
+codeIATA: { value: "{% if this[4] is string and this[4] is matching(pat='^[A-Z]{3}$') %}{{ this[4] }}{% endif %}" },
 ```
 
 The `is string` check comes first because the CSV reader may parse a numeric-looking field as a number, while `matching` expects text. If the check fails, the source produces nothing and the attribute is omitted instead of written with an invalid value.
 
 An airline's two-character IATA code can be all digits, such as `20`, which the CSV reader reads as the number 20. The airline mapping therefore turns the value into text with `str` before matching it, so such a code is kept. The number prints back as the same digits, because a code with a leading zero, such as `04`, is never read as a number.
+
+The same reading touches names. A plain reference such as `{{ this[1] }}` keeps the type of the cell, so the airline named `88` would be written as the number `88`, which the model's schema rejects. The airline `name` therefore declares `as: "string"`, which writes a cell that is a number as its text. No airport name, city, or country in this file is a number, so those attributes need no `as`.
 
 ## Write the mappings
 
@@ -79,50 +74,27 @@ Each source has its own mapping. [airport.json5](airport.json5) builds the name,
 
 ```json5
 {
-    version: "v4",
-    dataModel: "dataModel.Aeronautics/Airport",
-    identity: {
-        entityName: "{{ this[0] }}",
-    },
-    attributes: {
-        name: {
-            source: "{{ this[1] }}",
-            type: "Property",
-            transformation: "string",
-        },
-        codeIATA: {
-            source: "{% if this[4] is string and this[4] is matching(pat='^[A-Z]{3}$') %}{{ this[4] }}{% endif %}",
-            type: "Property",
-            transformation: "string",
-        },
-        codeICAO: {
-            source: "{% if this[5] is string and this[5] is matching(pat='^[A-Z]{4}$') %}{{ this[5] }}{% endif %}",
-            type: "Property",
-            transformation: "string",
-        },
-        location: {
+    version: "v5",
+    entities: {
+        airport: {
+            // Column 0 is the OpenFlights airport id, unique across the file.
+            id: "urn:ngsi-ld:Airport:{{ this[0] }}",
+            // The publishing repository qualifies the model, which lets validation find its schema.
+            dataModel: "dataModel.Aeronautics/Airport",
+            name: { value: "{{ this[1] }}" },
+            // The IATA code is column 4, but only a real 3-letter code belongs here; the source is
+            // blank, "\N", or a code. `is string` skips a value the CSV reader typed as a number,
+            // which `is matching` (a string test) would otherwise error on, and the pattern enforces
+            // the shape the model's schema requires.
+            codeIATA: { value: "{% if this[4] is string and this[4] is matching(pat='^[A-Z]{3}$') %}{{ this[4] }}{% endif %}" },
+            codeICAO: { value: "{% if this[5] is string and this[5] is matching(pat='^[A-Z]{4}$') %}{{ this[5] }}{% endif %}" },
             // Columns 6 and 7 are latitude and longitude; GeoJSON orders a point longitude first.
-            source: [
-                "{{ this[7] }}",
-                "{{ this[6] }}",
-            ],
-            type: "GeoProperty",
-            transformation: "point",
-        },
-        address: {
-            type: "Property",
-            transformation: "object",
-            mappings: {
-                addressLocality: {
-                    source: "{{ this[2] }}",
-                    type: "Property",
-                    transformation: "string",
-                },
-                addressCountry: {
-                    source: "{{ this[3] }}",
-                    type: "Property",
-                    transformation: "string",
-                },
+            location: {
+                type: "GeoProperty",
+                value: { type: "Point", coordinates: ["{{ this[7] }}", "{{ this[6] }}"] },
+            },
+            address: {
+                value: { addressLocality: "{{ this[2] }}", addressCountry: "{{ this[3] }}" },
             },
         },
     },
@@ -133,35 +105,26 @@ Each source has its own mapping. [airport.json5](airport.json5) builds the name,
 
 ```json5
 {
-    version: "v4",
-    dataModel: "dataModel.Aeronautics/Airline",
-    identity: {
-        entityName: "{{ this[0] }}",
-    },
-    attributes: {
-        name: {
-            source: "{{ this[1] }}",
-            type: "Property",
-            transformation: "string",
-        },
-        codeIATA: {
-            source: "{% set code = this[3] | str %}{% if code is matching(pat='^[A-Z0-9]{2}$') %}{{ code }}{% endif %}",
-            type: "Property",
-            transformation: "string",
-        },
-        codeICAO: {
-            source: "{% if this[4] is string and this[4] is matching(pat='^[A-Z]{3}$') %}{{ this[4] }}{% endif %}",
-            type: "Property",
-            transformation: "string",
-        },
-        callSign: {
-            source: "{% if this[5] %}{{ this[5] }}{% endif %}",
-            type: "Property",
-            transformation: "string",
+    version: "v5",
+    entities: {
+        airline: {
+            // The OpenFlights airline id in column 0 is unique across the file.
+            id: "urn:ngsi-ld:Airline:{{ this[0] }}",
+            dataModel: "dataModel.Aeronautics/Airline",
+            // The CSV reader reads a cell such as "88" as a number, and the model requires text.
+            name: { value: "{{ this[1] }}", as: "string" },
+            // The source often uses "-", "N/A", or "\N" instead of a two-character IATA code.
+            // The guard skips those values, while the pattern keeps only well-formed codes.
+            codeIATA: { value: "{% set code = this[3] | str %}{% if code is matching(pat='^[A-Z0-9]{2}$') %}{{ code }}{% endif %}" },
+            codeICAO: { value: "{% if this[4] is string and this[4] is matching(pat='^[A-Z]{3}$') %}{{ this[4] }}{% endif %}" },
+            // Column 5 is a free-text radio callsign. The guard drops the "\N" and blank values.
+            callSign: { value: "{% if this[5] %}{{ this[5] }}{% endif %}" },
         },
     },
 }
 ```
+
+Each mapping holds one entity template, labelled `airport` or `airline`. The label only names the template inside the document; it never reaches the entity. The `location` is a `GeoProperty` whose `value` is a GeoJSON point built from the two columns, and the `address` is a `Property` whose `value` is an object built member by member. A member that resolves to nothing, such as a city that is blank, is left out of the object.
 
 ## Write the manifest
 
@@ -193,7 +156,7 @@ A manifest describes the sources, mappings, and output for the whole run, so the
 }
 ```
 
-Each `inputs` entry binds one source to one mapping. The inputs use different columns, models, and output types but share the `output` block. Setting `validation.mode` to `"fail"` checks every entity against its model's schema and stops the run on the first violation. The manifest uses version `v1`; mapping documents use version `v4`.
+Each `inputs` entry binds one source to one mapping. The inputs use different columns, models, and output types but share the `output` block. Setting `validation.mode` to `"fail"` checks every entity against its model's schema and stops the run on the first violation. The manifest uses version `v1`; mapping documents use version `v5`.
 
 ## Run it
 

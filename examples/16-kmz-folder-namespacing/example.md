@@ -43,9 +43,7 @@ KML attaches attributes in two ways, and Cassiopeia reads both: the `SchemaData`
 Every placemark in this file sits inside one `<Folder>`, named after the published layer. Cassiopeia nests each record under that folder's name, `snake_cased`, so a field is reached through that prefix rather than at the top level:
 
 ```json5
-identity: {
-    entityName: "{{ yosemite_national_park___points_of_interest___open_data.properties.OBJECTID }}",
-}
+id: "urn:ngsi-ld:ParkPointOfInterest:{{ yosemite_national_park___points_of_interest___open_data.properties.OBJECTID }}",
 ```
 
 The prefix is unwieldy here because the publisher's layer name is, and it is worth reading once: `Yosemite_National_Park___Points_Of_Interest___Open_Data` becomes `yosemite_national_park___points_of_interest___open_data`. A file whose folder is named `Camera Area` would use `camera_area`.
@@ -56,7 +54,7 @@ That prefix is what makes a KML with several folders usable: each folder's recor
 
 The obvious identity is the name, and it does not work. Ten placemarks are called `Upper Pines Campground Restroom`, eight are `Tuolumne Meadows Campground Restroom`: 552 points carry only 491 distinct names. Using the name would merge each of those groups into a single entity, exactly as the [ID collision example](../02-json-id-collision/example.md) shows.
 
-`OBJECTID` is the park service's own identifier for a point, unique within the layer, so the mapping uses it and produces IDs such as `urn:ngsi-ld:ParkPointOfInterest:313`.
+`OBJECTID` is the park service's own identifier for a point, unique within the layer, so the mapping inserts it into the entity's `id` and produces IDs such as `urn:ngsi-ld:ParkPointOfInterest:313` ([Choose the entity identity](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#choose-the-entity-identity)).
 
 ## The geometry, untouched
 
@@ -64,10 +62,9 @@ The record carries the position twice: as `LAT_DD_W84` and `LON_DD_W84` columns,
 
 ```json5
 location: {
-    source: "{{ yosemite_national_park___points_of_interest___open_data.geometry }}",
     type: "GeoProperty",
-    transformation: "geometry",
-}
+    value: "{{ yosemite_national_park___points_of_interest___open_data.geometry }}",
+},
 ```
 
 KML coordinates are WGS84 by definition, which is what NGSI-LD requires of a `GeoProperty` (ETSI GS CIM 009 v1.9.1, clause 4.7.1), so the geometry passes through as it stands. Rebuilding a point from two text columns would be more work and one more chance to swap latitude for longitude. The columns are also rounded, to as few as five decimals, while the `<Point>` keeps the full precision.
@@ -80,13 +77,12 @@ KML coordinates are WGS84 by definition, which is what NGSI-LD requires of a `Ge
 
 ```json5
 seasonallyClosed: {
-    source: "{% if yosemite_national_park___points_of_interest___open_data.properties.ISSEASONALLYCLOSED == 'Yes' %}true{% elif yosemite_national_park___points_of_interest___open_data.properties.ISSEASONALLYCLOSED == 'No' %}false{% endif %}",
-    type: "Property",
-    transformation: "boolean",
-}
+    value: "{% if yosemite_national_park___points_of_interest___open_data.properties.ISSEASONALLYCLOSED == 'Yes' %}true{% elif yosemite_national_park___points_of_interest___open_data.properties.ISSEASONALLYCLOSED == 'No' %}false{% endif %}",
+    as: "boolean",
+},
 ```
 
-A value outside the two matches no branch, the template produces nothing, and the attribute is left off that entity. An absent attribute says "not recorded"; `false` would say "open all year", which the source does not claim. Guarding an attribute this way is the technique from the [attribute guards example](../05-geojson-attribute-guards/example.md).
+The template renders the text `true` or `false`, and `as: "boolean"` reads that text as the boolean it spells. A value outside the two matches no branch, the template produces nothing, and the attribute is left off that entity. An absent attribute says "not recorded"; `false` would say "open all year", which the source does not claim. Guarding an attribute this way is the technique from the [attribute guards example](../05-geojson-attribute-guards/example.md).
 
 ## The manifest
 

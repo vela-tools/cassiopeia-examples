@@ -33,15 +33,13 @@ The mapping uses the station id (`id_amat`), status (`stato`), code (`numero`), 
 
 ## Derive values with conditionals
 
-Two source fields need translating before they fit the model. A `source` can contain a Tera `{% if %}` block, which lets the mapping turn a code or free-text value into the model's expected value.
+Two source fields need translating before they fit the model. A `value` can contain a Tera `{% if %}` block, which lets the mapping turn a code or free-text value into the model's expected value.
 
 The model's `status` is an enumerated Property. It accepts values such as `working`, `outOfService`, and `full`, while the source contains Italian text such as `attiva`. A conditional maps the source value to the model's enum:
 
 ```json5
 status: {
-    source: "{% if stato == 'attiva' %}working{% else %}outOfService{% endif %}",
-    type: "Property",
-    transformation: "string",
+    value: "{% if stato == 'attiva' %}working{% else %}outOfService{% endif %}",
 },
 ```
 
@@ -49,112 +47,62 @@ The rack type has three possible codes. `description` uses `{% elif %}` and a fi
 
 ```json5
 description: {
-    source: "{% if tipo == 'Monofacciale' %}Single-sided docking rack{% elif tipo == 'Bifacciale' %}Double-sided docking rack{% else %}Virtual station{% endif %}",
-    type: "Property",
-    transformation: "string",
+    value: "{% if tipo == 'Monofacciale' %}Single-sided docking rack{% elif tipo == 'Bifacciale' %}Double-sided docking rack{% else %}Virtual station{% endif %}",
 },
 ```
 
 ## Build a nested object
 
-An NGSI-LD Property can hold a structured object. The model's `address` is a `PostalAddress`, so the mapping uses `transformation: "object"` and a `mappings` block for the object's fields. Since only some rows have a house number, the conditional street address appends `civico` only when it is present.
+An NGSI-LD Property can hold a structured object. The model's `address` is a `PostalAddress`, so the mapping writes an object in `value`, whose members are templates or literal text. Since only some rows have a house number, the conditional street address appends `civico` only when it is present. A template with tags renders text, so `streetAddress` is text whatever type `civico` has.
 
 ```json5
 address: {
-    type: "Property",
-    transformation: "object",
-    mappings: {
-        streetAddress: {
-            source: "{% if civico %}{{ indirizzo }} {{ civico }}{% else %}{{ indirizzo }}{% endif %}",
-            type: "Property",
-            transformation: "string",
-        },
-        addressLocality: {
-            source: "Milano",
-            type: "Property",
-            transformation: "string",
-        },
-        addressCountry: {
-            source: "IT",
-            type: "Property",
-            transformation: "string",
-        },
+    value: {
+        streetAddress: "{% if civico %}{{ indirizzo }} {{ civico }}{% else %}{{ indirizzo }}{% endif %}",
+        addressLocality: "Milano",
+        addressCountry: "IT",
     },
 },
 ```
 
 ## Write the mapping
 
-The full mapping is in [station.json5](station.json5). Its `dataModel`, `dataModel.Transportation/BikeHireDockingStation`, identifies the published model and lets validation find its schema. The mapping also copies the name, station code, and provider as text, converts capacity to a number, and builds the location from the coordinate pair.
+The full mapping is in [station.json5](station.json5). Its `dataModel`, `dataModel.Transportation/BikeHireDockingStation`, identifies the published model, lets validation find its schema, and gives the entities their type. The mapping also copies the name and provider, writes the station code as text, keeps the capacity as the number the CSV reader already found, and builds the location from the coordinate pair.
+
+The model requires `stationCode` to be text, but a CSV reader turns a value such as `402` into a number, while `034` keeps its leading zero and stays text. `as: "string"` writes every station code as text. The other attributes need no `as`: the CSV reader has already made `stalli` a number, and the templates that render text give text.
 
 ```json5
 {
-    version: "v4",
-    dataModel: "dataModel.Transportation/BikeHireDockingStation",
-    identity: {
-        entityName: "{{ id_amat }}",
-    },
-    attributes: {
-        name: {
-            source: "{{ nome }}",
-            type: "Property",
-            transformation: "string",
-        },
-        stationCode: {
-            source: "{{ numero }}",
-            type: "Property",
-            transformation: "string",
-        },
-        status: {
-            // 'stato' is Italian free text ("attiva"); the model's status is a fixed enum.
-            source: "{% if stato == 'attiva' %}working{% else %}outOfService{% endif %}",
-            type: "Property",
-            transformation: "string",
-        },
-        description: {
-            // Turn the physical rack type into a readable sentence.
-            source: "{% if tipo == 'Monofacciale' %}Single-sided docking rack{% elif tipo == 'Bifacciale' %}Double-sided docking rack{% else %}Virtual station{% endif %}",
-            type: "Property",
-            transformation: "string",
-        },
-        totalSlotNumber: {
-            source: "{{ stalli }}",
-            type: "Property",
-            transformation: "integer",
-        },
-        dataProvider: {
-            source: "Comune di Milano",
-            type: "Property",
-            transformation: "string",
-        },
-        location: {
-            // GeoJSON coordinates are ordered longitude, then latitude.
-            source: [
-                "{{ LONG_X_4326 }}",
-                "{{ LAT_Y_4326 }}",
-            ],
-            type: "GeoProperty",
-            transformation: "point",
-        },
-        address: {
-            type: "Property",
-            transformation: "object",
-            mappings: {
-                streetAddress: {
+    version: "v5",
+    entities: {
+        bikeHireDockingStation: {
+            id: "urn:ngsi-ld:BikeHireDockingStation:{{ id_amat }}",
+            dataModel: "dataModel.Transportation/BikeHireDockingStation",
+            name: { value: "{{ nome }}" },
+            // The model requires text. A number with a leading zero (`034`) stays text, but `402`
+            // is read as a number, so `as` writes every station number as text.
+            stationCode: { value: "{{ numero }}", as: "string" },
+            status: {
+                // 'stato' is Italian free text ("attiva"); the model's status is a fixed enum.
+                value: "{% if stato == 'attiva' %}working{% else %}outOfService{% endif %}",
+            },
+            description: {
+                // Turn the physical rack type into a readable sentence.
+                value: "{% if tipo == 'Monofacciale' %}Single-sided docking rack{% elif tipo == 'Bifacciale' %}Double-sided docking rack{% else %}Virtual station{% endif %}",
+            },
+            totalSlotNumber: { value: "{{ stalli }}" },
+            dataProvider: { value: "Comune di Milano" },
+            location: {
+                type: "GeoProperty",
+                // GeoJSON coordinates are ordered longitude, then latitude.
+                value: { type: "Point", coordinates: ["{{ LONG_X_4326 }}", "{{ LAT_Y_4326 }}"] },
+            },
+            address: {
+                value: {
                     // The house number is present on only some rows; append it when it is.
-                    source: "{% if civico %}{{ indirizzo }} {{ civico }}{% else %}{{ indirizzo }}{% endif %}",
-                    type: "Property",
-                    transformation: "string",
-                },
-                addressLocality: {
-                    source: "Milano",
-                    type: "Property",
-                    transformation: "string",
-                },
-                addressCountry: {
-                    source: "IT",
-                    type: "Property",
-                    transformation: "string",
+                    streetAddress: "{% if civico %}{{ indirizzo }} {{ civico }}{% else %}{{ indirizzo }}{% endif %}",
+                    addressLocality: "Milano",
+                    addressCountry: "IT",
                 },
             },
         },

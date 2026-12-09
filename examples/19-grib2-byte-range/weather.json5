@@ -1,106 +1,51 @@
 {
-    version: "v4",
-    dataModel: "dataModel.Weather/WeatherObserved",
-    // A regular grid already has a key for each cell: its own coordinates. Every record of one cell
-    // shares them, so the levels merge into one entity. They are rounded to whole degrees because a
-    // coordinate arrives as 46.0 and the dot is not kept in an identifier, which would turn 46.0 into
-    // 460. A geohash would not do here: it gives latitude 90 the same code as latitude -90, and this
-    // grid holds both poles.
-    identity: {
-        entityName: "{{ latitude | round | int }}_{{ longitude | round | int }}",
-    },
-    attributes: {
-        location: {
-            source: [
-                "{{ longitude }}",
-                "{{ latitude }}",
-            ],
-            type: "GeoProperty",
-            transformation: "point",
-        },
-        dateObserved: {
-            source: "{{ referenceTime }}",
-            type: "Property",
-            transformation: "datetime",
-        },
-        temperature: {
-            source: "{% if temperature is defined %}{{ temperature | float - 273.15 }}{% endif %}",
-            type: "Property",
-            transformation: "float",
-            properties: {
-                unitCode: {
-                    source: "CEL",
-                },
+    version: "v5",
+    entities: {
+        weatherObserved: {
+            // A regular grid already has a key for each cell: its own coordinates. Every record of one cell
+            // shares them, so the levels merge into one entity. They are rounded to whole degrees because a
+            // coordinate arrives as 46.0, which would otherwise put the fraction into the identifier. A
+            // geohash would not do here: it gives latitude 90 the same code as latitude -90, and this grid
+            // holds both poles.
+            id: "urn:ngsi-ld:WeatherObserved:{{ latitude | round | int }}_{{ longitude | round | int }}",
+            dataModel: "dataModel.Weather/WeatherObserved",
+            location: {
+                type: "GeoProperty",
+                value: { type: "Point", coordinates: ["{{ longitude }}", "{{ latitude }}"] },
             },
-        },
-        dewPoint: {
-            source: "{% if dewpoint is defined %}{{ dewpoint | float - 273.15 }}{% endif %}",
-            type: "Property",
-            transformation: "float",
-            properties: {
-                unitCode: {
-                    source: "CEL",
-                },
+            dateObserved: { value: "{{ referenceTime }}", valueType: "DateTime" },
+            temperature: {
+                value: "{% if temperature is defined %}{{ temperature | float - 273.15 }}{% endif %}",
+                unitCode: "CEL",
             },
-        },
-        relativeHumidity: {
-            source: "{% if humidity is defined %}{{ map_range(value=humidity, in_min=0, in_max=100, out_min=0, out_max=1) }}{% endif %}",
-            type: "Property",
-            transformation: "float",
-            properties: {
-                unitCode: {
-                    source: "C62",
-                },
+            dewPoint: {
+                value: "{% if dewpoint is defined %}{{ dewpoint | float - 273.15 }}{% endif %}",
+                unitCode: "CEL",
             },
-        },
-        windSpeed: {
-            source: "{% if wind_u is defined %}{{ wind_speed(u=wind_u, v=wind_v) }}{% endif %}",
-            type: "Property",
-            transformation: "float",
-            properties: {
-                unitCode: {
-                    source: "MTS",
-                },
+            relativeHumidity: {
+                value: "{% if humidity is defined %}{{ map_range(value=humidity, in_min=0, in_max=100, out_min=0, out_max=1) }}{% endif %}",
+                unitCode: "C62",
             },
-        },
-        windDirection: {
-            source: "{% if wind_u is defined %}{{ wind_direction(u=wind_u, v=wind_v) }}{% endif %}",
-            type: "Property",
-            transformation: "integer",
-            properties: {
-                unitCode: {
-                    source: "DD",
-                },
+            windSpeed: {
+                value: "{% if wind_u is defined %}{{ wind_speed(u=wind_u, v=wind_v) }}{% endif %}",
+                unitCode: "MTS",
             },
-        },
-        gustSpeed: {
-            source: "{% if gust is defined %}{{ gust }}{% endif %}",
-            type: "Property",
-            transformation: "float",
-            properties: {
-                unitCode: {
-                    source: "MTS",
-                },
+            // The bearing has a fraction; `as: "integer"` writes whole degrees.
+            windDirection: {
+                value: "{% if wind_u is defined %}{{ wind_direction(u=wind_u, v=wind_v) }}{% endif %}",
+                as: "integer",
+                unitCode: "DD",
             },
-        },
-        atmosphericPressure: {
-            source: "{% if pressure_msl is defined %}{{ pressure_msl | float / 100 }}{% endif %}",
-            type: "Property",
-            transformation: "float",
-            properties: {
-                unitCode: {
-                    source: "A97",
-                },
+            // Already a speed in metres per second. Only the surface record holds it, and a record
+            // without the field leaves the attribute off.
+            gustSpeed: { value: "{{ gust }}", unitCode: "MTS" },
+            atmosphericPressure: {
+                value: "{% if pressure_msl is defined %}{{ pressure_msl | float / 100 }}{% endif %}",
+                unitCode: "A97",
             },
-        },
-        visibility: {
-            source: "{% if visibility is defined %}{{ visibility | float / 1000 }}{% endif %}",
-            type: "Property",
-            transformation: "float",
-            properties: {
-                unitCode: {
-                    source: "KMT",
-                },
+            visibility: {
+                value: "{% if visibility is defined %}{{ visibility | float / 1000 }}{% endif %}",
+                unitCode: "KMT",
             },
         },
     },

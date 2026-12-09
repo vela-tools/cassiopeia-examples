@@ -95,21 +95,13 @@ A record of a Datastream Observation, such as the air temperature at the same in
 
 ```json5
 windSpeed: {
-    source: "{{ readings.wspeed.result }}",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "{% if readings.wspeed %}{{ readings.wspeed.unit | cefact_unit }}{% endif %}",
-        },
-        observedAt: {
-            source: "{{ readings.wspeed.time }}",
-            transformation: "datetime",
-        },
-    },
+    value: "{{ readings.wspeed.result }}",
+    observedAt: "{{ readings.wspeed.time }}",
+    unitCode: "{% if readings.wspeed %}{{ readings.wspeed.unit | cefact_unit }}{% endif %}",
 },
 ```
 
-`gustSpeed` reads `readings.wgust` the same way. `windDirection`, `temperature`, `precipitation` and `illuminance` read the Datastreams' `wdir`, `temp`, `rain` and `light`. Nothing in the mapping says which reading came from a MultiDatastream. `relativeHumidity` divides `RH` by 100 and writes `C62`, the UN/CEFACT code for one, because the model gives it as a fraction from 0 to 1 and the server serves percent. `UV` has no unit the model's `uVIndexMax` would take, so it is left out. `dateObserved`, which `WeatherObserved` requires, takes the time of a record's first reading. It has no `observedAt`, so series output keeps it once, from the entity's first record. The identity uses the server's id, `staplus-{{ thing.id }}`, because four Things share the name.
+The result is a JSON number, which a plain reference keeps as a number, so the attribute needs no `as`. `gustSpeed` reads `readings.wgust` the same way. `windDirection`, `temperature`, `precipitation` and `illuminance` read the Datastreams' `wdir`, `temp`, `rain` and `light`. Nothing in the mapping says which reading came from a MultiDatastream. `relativeHumidity` divides `RH` by 100 and writes `C62`, the UN/CEFACT code for one, because the model gives it as a fraction from 0 to 1 and the server serves percent. `UV` has no unit the model's `uVIndexMax` would take, so it is left out. `dateObserved`, which `WeatherObserved` requires, takes the time of a record's first reading, read as a date and time through `valueType: "DateTime"`. It has no `observedAt`, so series output keeps it once, from the entity's first record. The identifier uses the server's id, `urn:ngsi-ld:WeatherObserved:staplus-{{ thing.id }}`, because four Things share the name.
 
 ## Run it
 

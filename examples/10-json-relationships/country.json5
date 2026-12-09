@@ -1,145 +1,50 @@
 {
-    version: "v4",
-    dataModel: "Country",
-    identity: {
-        entityName: "{{ id }}",
-    },
-    attributes: {
-        name: {
-            type: "LanguageProperty",
-            languageMap: {
-                en: {
-                    source: "{{ name }}",
-                },
-                de: {
-                    source: "{{ translations.de }}",
-                },
-                fr: {
-                    source: "{{ translations.fr }}",
-                },
-                es: {
-                    source: "{{ translations.es }}",
-                },
-                ru: {
-                    source: "{{ translations.ru }}",
-                },
-                "pt-BR": {
-                    source: "{{ translations | get(key='pt-BR') }}",
-                },
-                "zh-CN": {
-                    source: "{{ translations | get(key='zh-CN') }}",
+    version: "v5",
+    entities: {
+        country: {
+            id: "urn:ngsi-ld:Country:{{ id }}",
+            type: "Country",
+            name: {
+                type: "LanguageProperty",
+                languageMap: {
+                    en: "{{ name }}",
+                    de: "{{ translations.de }}",
+                    fr: "{{ translations.fr }}",
+                    es: "{{ translations.es }}",
+                    ru: "{{ translations.ru }}",
+                    "pt-BR": "{{ translations | get(key='pt-BR') }}",
+                    "zh-CN": "{{ translations | get(key='zh-CN') }}",
                 },
             },
-        },
-        // The endonym: the country's name in its own language.
-        nativeName: {
-            source: "{{ native }}",
-            type: "Property",
-            transformation: "string",
-        },
-        // A country points up the hierarchy at both its region and its subregion. A record whose
-        // foreign key is absent, Antarctica has no subregion, simply omits that relationship.
-        region: {
-            source: "{{ region_id }}",
-            type: "Relationship",
-            target: {
-                entity: "Region",
+            // The endonym: the country's name in its own language.
+            nativeName: { value: "{{ native }}" },
+            // A country points up the hierarchy at both its region and its subregion. A record whose
+            // foreign key is absent, Antarctica has no subregion, simply omits that relationship.
+            region: { type: "Relationship", object: "urn:ngsi-ld:Region:{{ region_id }}", objectType: "Region" },
+            subregion: { type: "Relationship", object: "urn:ngsi-ld:Subregion:{{ subregion_id }}", objectType: "Subregion" },
+            alpha2Code: { value: "{{ iso2 }}" },
+            alpha3Code: { value: "{{ iso3 }}" },
+            // A numeric code with a meaningful leading zero. The source holds it as text, and a value
+            // that is already text is written as it is.
+            numericCode: { value: "{{ numeric_code }}" },
+            callingCode: { value: "{{ phonecode }}" },
+            capitalCity: { value: "{{ capital }}" },
+            topLevelDomain: { value: "{{ tld }}" },
+            // A nested object Property built from three flat source fields.
+            currency: {
+                value: { code: "{{ currency }}", name: "{{ currency_name }}", symbol: "{{ currency_symbol }}" },
             },
-        },
-        subregion: {
-            source: "{{ subregion_id }}",
-            type: "Relationship",
-            target: {
-                entity: "Subregion",
+            population: { value: "{{ population }}" },
+            grossDomesticProduct: { value: "{{ gdp }}" },
+            areaSquareKilometers: { value: "{{ area_sq_km }}" },
+            // The source value is already an array of timezone objects, and it is carried across whole.
+            timezones: { value: "{{ timezones }}" },
+            // GeoJSON orders a point longitude first; the source stores the two as decimal-degree strings.
+            location: {
+                type: "GeoProperty",
+                value: { type: "Point", coordinates: ["{{ longitude }}", "{{ latitude }}"] },
             },
-        },
-        alpha2Code: {
-            source: "{{ iso2 }}",
-            type: "Property",
-            transformation: "string",
-        },
-        alpha3Code: {
-            source: "{{ iso3 }}",
-            type: "Property",
-            transformation: "string",
-        },
-        // A numeric code with a meaningful leading zero, so it stays text rather than a number.
-        numericCode: {
-            source: "{{ numeric_code }}",
-            type: "Property",
-            transformation: "string",
-        },
-        callingCode: {
-            source: "{{ phonecode }}",
-            type: "Property",
-            transformation: "string",
-        },
-        capitalCity: {
-            source: "{{ capital }}",
-            type: "Property",
-            transformation: "string",
-        },
-        topLevelDomain: {
-            source: "{{ tld }}",
-            type: "Property",
-            transformation: "string",
-        },
-        // A nested object Property built from three flat source fields.
-        currency: {
-            type: "Property",
-            transformation: "object",
-            mappings: {
-                code: {
-                    source: "{{ currency }}",
-                    type: "Property",
-                    transformation: "string",
-                },
-                name: {
-                    source: "{{ currency_name }}",
-                    type: "Property",
-                    transformation: "string",
-                },
-                symbol: {
-                    source: "{{ currency_symbol }}",
-                    type: "Property",
-                    transformation: "string",
-                },
-            },
-        },
-        population: {
-            source: "{{ population }}",
-            type: "Property",
-            transformation: "integer",
-        },
-        grossDomesticProduct: {
-            source: "{{ gdp }}",
-            type: "Property",
-            transformation: "integer",
-        },
-        areaSquareKilometers: {
-            source: "{{ area_sq_km }}",
-            type: "Property",
-            transformation: "integer",
-        },
-        // The source value is already an array of timezone objects; `array` carries it across whole.
-        timezones: {
-            source: "{{ timezones }}",
-            type: "Property",
-            transformation: "array",
-        },
-        // GeoJSON orders a point longitude first; the source stores the two as decimal-degree strings.
-        location: {
-            source: [
-                "{{ longitude }}",
-                "{{ latitude }}",
-            ],
-            type: "GeoProperty",
-            transformation: "point",
-        },
-        wikidataId: {
-            source: "{{ wikiDataId }}",
-            type: "Property",
-            transformation: "string",
+            wikidataId: { value: "{{ wikiDataId }}" },
         },
     },
 }

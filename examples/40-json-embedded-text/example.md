@@ -2,7 +2,7 @@
 
 The Global Biodiversity Information Facility (GBIF) serves species occurrences as JSON, and one member of each occurrence is not an object but the text of one. This example maps the iNaturalist observations GBIF holds for Slovenia in the first days of January 2026 to `SpeciesObservation` entities, and decodes that text into a `JsonProperty`.
 
-The idea this example adds is that JSON can arrive as a string. The `json` transformation reads the text as the value it encodes, so a nested object that a source flattened into a string comes back as an object in the entity. The example also reads each observation's page and licence as IRIs with the `iri` transformation, which [the previous example](../39-geojson-urn-identifier/example.md) introduces next to `urn`. It builds on [mapping nested JSON collections](../32-json-nested-collections/example.md), whose `mappings` list reads the `results` array here.
+The idea this example adds is that JSON can arrive as a string. A `JsonProperty` reads the text as the value it encodes, so a nested object that a source flattened into a string comes back as an object in the entity. The example also reads each observation's page and licence as IRIs with `as: "iri"`, which [the previous example](../39-geojson-urn-identifier/example.md) introduces next to `urn`. It builds on [mapping nested JSON collections](../32-json-nested-collections/example.md), whose `mappings` list reads the `results` array here.
 
 ## Get the data
 
@@ -40,47 +40,44 @@ Look at the last member. `dynamicProperties` is a Darwin Core term for additiona
 
 ## JSON in a string
 
-A `JsonProperty` keeps a JSON value as JSON in the entity, in its `json` member (ETSI GS CIM 009 v1.9.1, clause 4.5.24.2), and that member has to be an object or an array of objects. The text in `dynamicProperties` is neither yet. A `JsonProperty` with no transformation keeps text as text and refuses it, so the attribute names `json`:
+A `JsonProperty` keeps a JSON value as JSON in the entity, in its `json` member (ETSI GS CIM 009 v1.9.1, clause 4.5.24.2), and that member has to be an object or an array of objects. The text in `dynamicProperties` is neither yet. A `JsonProperty` reads text as the JSON it encodes, so the declaration names no reading:
 
 ```json5
-evidence: {
-    source: "{{ dynamicProperties }}",
-    type: "JsonProperty",
-    transformation: "json",
-},
+evidence: { type: "JsonProperty", json: "{{ dynamicProperties }}" },
 ```
 
-The `json` transformation reads text as whatever JSON value it encodes, keeping any `null` inside it. Text that is not JSON is dropped and the run warns under `extractor-json-text-unreadable`, and JSON that is no object or array of objects is dropped under `extractor-json-payload-misshapen`. A record whose `dynamicProperties` is `null` gives no attribute and no warning. In this window 78 of the 126 records have one.
+A `JsonProperty` decodes text as whatever JSON value it encodes, keeping any `null` inside it, and keeps a value that is already structured as it is. Text that is not JSON is dropped and the run warns under `extractor-json-text-unreadable`, and JSON that is no object or array of objects is dropped under `extractor-json-payload-misshapen`. A record whose `dynamicProperties` is `null` gives no attribute and no warning. In this window 78 of the 126 records have one.
 
 The text is not uniform. Most records say `{"evidenceOfPresence":"organism"}`, some say `track`, and one lists two kinds of leaves as an array. A `JsonProperty` suits that, because it keeps whatever object the observer's app wrote and never interprets it.
 
 ## IRIs
 
-The occurrence's page and licence are absolute URLs, read with the `iri` transformation on a plain `Property`:
+The occurrence's page and licence are absolute URLs, read with `as: "iri"` on a plain `Property`:
 
 ```json5
-observationPage: {
-    source: "{{ references }}",
-    type: "Property",
-    transformation: "iri",
-},
+observationPage: { value: "{{ references }}", as: "iri" },
 ```
 
-The transformation checks that the text is an absolute IRI (RFC 3987) and writes it in its normal form: the scheme and host lowercased, percent-encodings in uppercase hex, and for `http` and `https` the default port dropped and an empty path written as `/`. These values are already in that form, so they are written unchanged. A value that is no IRI is dropped and the run warns under `extractor-iri-unreadable`, and the entity is still written. On a `Property` the result is text.
+The reading checks that the text is an absolute IRI (RFC 3987) and writes it in its normal form: the scheme and host lowercased, percent-encodings in uppercase hex, and for `http` and `https` the default port dropped and an empty path written as `/`. These values are already in that form, so they are written unchanged. A value that is no IRI is dropped and the run warns under `extractor-iri-unreadable`, and the entity is still written. On a `Property` the result is text.
 
 ## Dates and positions
 
-The event date is a local date and time with no zone, written with or without seconds (`2026-01-03T15:30` and `2026-01-04T09:55:36` both occur). A date and time with a `T` but no zone is not read as a `datetime`, so the mapping keeps the date, which every record states in full:
+The event date is a local date and time with no zone, written with or without seconds (`2026-01-03T15:30` and `2026-01-04T09:55:36` both occur). A date and time with a `T` but no zone is not read as a `DateTime`, so the mapping keeps the date, which every record states in full:
 
 ```json5
-observationDate: {
-    source: "{{ eventDate | split(pat='T') | first }}",
-    type: "Property",
-    transformation: "date",
+observationDate: { value: "{{ eventDate | split(pat='T') | first }}", valueType: "Date" },
+```
+
+The `Date` `valueType` reads `2026-01-03` as a date and writes it with that `valueType` (ETSI GS CIM 009 v1.9.1, clause 4.5.2; see [Read dates and times](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#read-dates-and-times)). The position is built from the two decimal members as a `Point`, longitude first, because GeoJSON orders its coordinates that way:
+
+```json5
+location: {
+    type: "GeoProperty",
+    value: { type: "Point", coordinates: ["{{ decimalLongitude }}", "{{ decimalLatitude }}"] },
 },
 ```
 
-The `date` transformation writes `2026-01-03` with a `valueType` of `Date` (ETSI GS CIM 009 v1.9.1, clause 4.5.2). The position is built from the two decimal members as a `point`, longitude first, because GeoJSON orders its coordinates that way. The uncertainty is present on only some records, and a record without it has no `coordinateUncertainty`.
+The uncertainty is present on only some records, and a record without it has no `coordinateUncertainty`. The JSON already holds numbers, so the mapping reads them as they are: `taxonKey`, the coordinates, and the uncertainty need no `as`.
 
 ## Run it
 

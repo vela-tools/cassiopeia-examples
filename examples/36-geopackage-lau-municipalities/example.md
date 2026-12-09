@@ -49,23 +49,17 @@ The primary key comes first under its own column name, `fid`. Cassiopeia convert
 The GeoPackage stores the table's coordinate reference system as the `srs_id` of its geometry column, and defines it in `gpkg_spatial_ref_sys`. For this file it is EPSG:3035, whose coordinates are metres. Cassiopeia reads that definition and reprojects every geometry to EPSG:4326 as it reads the row, so the Ljubljana ring above is already in degrees: about 14.51 east and 46.14 north. A `GeoProperty` takes WGS 84 longitude and latitude (ETSI GS CIM 009 v1.9.1, clause 4.7, which follows RFC 7946 clause 4), so the mapping passes the geometry straight through:
 
 ```json5
-location: {
-    source: "{{ geometry }}",
-    type: "GeoProperty",
-    transformation: "geometry",
-},
+location: { type: "GeoProperty", value: "{{ geometry }}" },
 ```
 
 A table already in EPSG:4326 is emitted unchanged. A table whose definition is `undefined` is assumed to be EPSG:4326 as well, with a warning, and a coordinate outside WGS 84 is refused when the attribute is built.
 
 ## Identity
 
-The GISCO identifier is the country code and the unit's national code, so it is unique across the 97,987 units and the identity reads it as it is:
+The GISCO identifier is the country code and the unit's national code, so it is unique across the 97,987 units and the `id` reads it as it is:
 
 ```json5
-identity: {
-    entityName: "{{ properties.GISCO_ID }}",
-},
+id: "urn:ngsi-ld:LocalAdministrativeUnit:{{ properties.GISCO_ID }}",
 ```
 
 Ljubljana becomes `urn:ngsi-ld:LocalAdministrativeUnit:SI_061`.
@@ -76,15 +70,14 @@ The file stores `0` for a unit it has no population for. Every unit of France, S
 
 ```json5
 population: {
-    source: "{% if properties.POP_2024 > 0 %}{{ properties.POP_2024 }}{% endif %}",
-    type: "Property",
-    transformation: "integer",
+    value: "{% if properties.POP_2024 > 0 %}{{ properties.POP_2024 }}{% endif %}",
+    as: "integer",
 },
 ```
 
-A guarded template that renders nothing gives no attribute, and the entity is still written. The same guard covers the density. Where only part of a country holds a `0`, as with the 203 German units, some may be a real zero, because a few unincorporated areas have no residents; the file does not say which, so the mapping leaves them off with the rest. The `integer` transformation then writes `297575.0` as `297575`.
+A guarded template that renders nothing gives no attribute, and the entity is still written. The same guard covers the density. Where only part of a country holds a `0`, as with the 203 German units, some may be a real zero, because a few unincorporated areas have no residents; the file does not say which, so the mapping leaves them off with the rest. `as: "integer"` then writes `297575.0` as `297575`.
 
-The area needs no guard and carries a `unitCode` of `KMK`, the UN/CEFACT Common Code for square kilometre (ETSI GS CIM 009 v1.9.1, clause 4.5.2.2).
+The density and the area are numbers already, so they need no `as`. The area needs no guard and carries a `unitCode` of `KMK`, the UN/CEFACT Common Code for square kilometre (ETSI GS CIM 009 v1.9.1, clause 4.5.2.2).
 
 ## Run it
 

@@ -164,20 +164,16 @@ An enclosing object comes without its collections and without the member the pat
 The reading mapping names an entity after its site and its pollutant, so readings of the same pollutant at different sites stay apart:
 
 ```json5
-identity: {
-    entityName: "{{ Site['@SiteCode'] }}-{{ this['@SpeciesCode'] }}",
-},
+id: "urn:ngsi-ld:AirQualityIndexObserved:{{ Site['@SiteCode'] }}-{{ this['@SpeciesCode'] }}",
 ```
 
 `@` is not a valid template identifier, so every member is read with bracket notation: through `this` for the record's own members, and through the enclosing object's name for the others. The same site code links the reading to its site entity from the register:
 
 ```json5
 refAirQualityMonitoringSite: {
-    source: "{{ Site['@SiteCode'] }}",
     type: "Relationship",
-    target: {
-        entity: "AirQualityMonitoringSite",
-    },
+    object: "urn:ngsi-ld:AirQualityMonitoringSite:{{ Site['@SiteCode'] }}",
+    objectType: "AirQualityMonitoringSite",
 },
 ```
 
@@ -187,23 +183,23 @@ The index lists every pollutant a site is equipped for, including the ones it di
 
 ```json5
 airQualityIndex: {
-    source: "{% if this['@AirQualityBand'] != 'No data' %}{{ this['@AirQualityIndex'] }}{% endif %}",
-    type: "Property",
-    transformation: "integer",
+    value: "{% if this['@AirQualityBand'] != 'No data' %}{{ this['@AirQualityIndex'] }}{% endif %}",
+    as: "integer",
 },
 ```
+
+The feed writes the index as text, so `as: "integer"` reads it as a number.
 
 The bulletin time is London local time with no offset. Cassiopeia reads a space-separated time without an offset as UTC, which is right in winter and an hour off in summer. The mapping writes it as an RFC 9557 time with a bracketed zone, so the conversion follows British Summer Time:
 
 ```json5
 dateObserved: {
-    source: "{{ Site['@BulletinDate'] | replace(from=' ', to='T') }}[Europe/London]",
-    type: "Property",
-    transformation: "datetime",
+    value: "{{ Site['@BulletinDate'] | replace(from=' ', to='T') }}[Europe/London]",
+    valueType: "DateTime",
 },
 ```
 
-The register writes a site's opening and closing as midnight, so the site mapping keeps only the day with a `date` transformation. A site that is still open has an empty `@DateClosed`, and a guard leaves it out instead of failing to read it as a date.
+The register writes a site's opening and closing as midnight, so the site mapping keeps only the day with a `valueType` of `Date`. A site that is still open has an empty `@DateClosed`, which a plain reference leaves out, so the attribute needs no guard.
 
 ## Run it
 

@@ -134,10 +134,11 @@ The mapping reads `thing.name`, `thing.properties.station_id`, `thing.properties
 ## One entity per gauge
 
 ```json5
-identity: {
-    entityName: "thueringen-{{ thing.properties.station_id }}",
-}
+id: "{% if readings %}urn:ngsi-ld:WaterObserved:thueringen-{{ thing.properties.station_id }}{% endif %}",
+dataModel: "dataModel.Environment/WaterObserved",
 ```
+
+`id` is a [URI template](https://vela-tools.github.io/cassiopeia/docs/guides/templates#uri-templates): the gauge number is inserted into the identifier as the text it is, and a value inserted into an identifier is percent-encoded, so it never adds a path segment. The `if` leaves the identifier empty for a gauge whose Datastreams hold no Observation yet, which the server serves as a record without `readings`. Such a gauge has no `dateObserved`, which `WaterObserved` requires, so the entity would fail validation and stop the run. An `id` that resolves to nothing produces no entity, so the run skips the record and warns once under `expander-id-absent`. `dataModel` names the Smart Data Model the entity follows, and the entity takes the type `WaterObserved` from it (see [Bind a Smart Data Model](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#bind-a-smart-data-model)).
 
 `thing.id` is the server's own key and would work too. The state's gauge number is the better choice: the gauge is known by it elsewhere, and it survives a reload of the server. The name would not work, because a Thing's name here is the place, and one place can have two gauges. Rothenstein's entity is `urn:ngsi-ld:WaterObserved:thueringen-570280`.
 
@@ -147,39 +148,23 @@ identity: {
 
 ```json5
 waterLevel: {
-    source: "{% if readings.W %}{% if readings.W.result is defined and readings.W.result >= 0 %}{{ readings.W.result / 100 }}{% endif %}{% endif %}",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "MTR",
-        },
-        observedAt: {
-            source: "{{ readings.W.time }}",
-            transformation: "datetime",
-        },
-    },
-}
+    value: "{% if readings.W %}{% if readings.W.result is defined and readings.W.result >= 0 %}{{ readings.W.result / 100 }}{% endif %}{% endif %}",
+    observedAt: "{{ readings.W.time }}",
+    unitCode: "MTR",
+},
 ```
 
-Discharge keeps the unit the server serves. The `cefact_unit` filter turns the Datastream's `unit` into its UN/CEFACT code, `MQS` for cubic metre per second, which is the `unit code` column of the readings table:
+A template whose whole output is one `{{ }}` expression keeps the type of that expression's value, even behind `if` tags (see [Keep a value's type](https://vela-tools.github.io/cassiopeia/docs/guides/templates#keep-a-values-type)), so the quotient is written as a number and the attribute needs no `as`. Discharge keeps the unit the server serves. The `cefact_unit` filter turns the Datastream's `unit` into its UN/CEFACT code, `MQS` for cubic metre per second, which is the `unit code` column of the readings table:
 
 ```json5
 flow: {
-    source: "{% if readings.Q %}{% if readings.Q.result is defined and readings.Q.result >= 0 %}{{ readings.Q.result }}{% endif %}{% endif %}",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "{% if readings.Q %}{{ readings.Q.unit | cefact_unit }}{% endif %}",
-        },
-        observedAt: {
-            source: "{{ readings.Q.time }}",
-            transformation: "datetime",
-        },
-    },
-}
+    value: "{% if readings.Q %}{% if readings.Q.result is defined and readings.Q.result >= 0 %}{{ readings.Q.result }}{% endif %}{% endif %}",
+    observedAt: "{{ readings.Q.time }}",
+    unitCode: "{% if readings.Q %}{{ readings.Q.unit | cefact_unit }}{% endif %}",
+},
 ```
 
-A filter fails on a missing field, and a qualifier is resolved even when its attribute is not. The `if` around `cefact_unit` keeps a gauge without a discharge from failing its `unitCode`. The next section covers the guards on the values. Each reading's `time` becomes its attribute's `observedAt`, because the water level and the discharge of one gauge are not always taken at the same instant: Rothenstein's discharge above is a quarter of an hour older than its water level. `dateObserved`, which `WaterObserved` requires, takes the water level's time, and the discharge's when a gauge serves no water level.
+A filter fails on a missing field, and `unitCode` is resolved even when the value is not. The `if` around `cefact_unit` keeps a gauge without a discharge from failing its `unitCode`. The next section covers the guards on the values. Each reading's `time` becomes its attribute's `observedAt`, because the water level and the discharge of one gauge are not always taken at the same instant: Rothenstein's discharge above is a quarter of an hour older than its water level. `dateObserved`, which `WaterObserved` requires, takes the water level's time, and the discharge's when a gauge serves no water level. Its `valueType: "DateTime"` reads the time as a date and time (see [Read dates and times](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#read-dates-and-times)).
 
 ## Readings without a usable result
 

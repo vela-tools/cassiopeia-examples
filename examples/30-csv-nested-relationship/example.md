@@ -6,7 +6,7 @@ The source is the TMDB 5000 credits dataset. Each film stores its `cast` as an a
 
 ## Relationships can have sub-attributes
 
-NGSI-LD allows a relationship to carry its own sub-attributes. In a mapping, entries under `properties` normally become nested Properties. They can also declare another supported attribute type, including `Relationship` (ETSI GS CIM 009 v1.9.1 clauses 4.5.2.2 and 4.5.3). The same rule applies again inside the nested attribute.
+NGSI-LD allows a relationship to carry its own sub-attributes. In a mapping, a key of a declaration that is neither one of its members nor a directive declares a sub-attribute, written beside the value member exactly where the normalized representation writes it (see [Add attribute metadata](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#add-attribute-metadata)). A sub-attribute is declared like an attribute, so it can be a Property or another `Relationship` (ETSI GS CIM 009 v1.9.1 clauses 4.5.2.2 and 4.5.3). The same rule applies again inside the nested attribute.
 
 `hasLeadActor` points to a `Person` and has two sub-attributes:
 
@@ -25,70 +25,57 @@ The example uses the TMDB credits CSV. Its `cast` column contains a JSON array e
 curl --fail --location --output data/tmdb_5000_credits.csv https://raw.githubusercontent.com/andandandand/CSV-datasets/master/tmdb_5000_credits.csv
 ```
 
-Each row's `cast` cell is a JSON array stored as text. That is the input shape expected by the mapping's `json_decode` filter, which parses the cell before the template reads the first member or loops through the list.
+Each row's `cast` cell is a JSON array stored as text. That is the input shape expected by the mapping's `as_json` filter, which parses the cell before the template reads the first member or walks the list.
 
 ## Decode the cast field
 
-The template receives `cast` as JSON text. Each member has an `id`, a `character`, and an `order`; `json_decode` turns the text into a structured value that the template can index and loop over.
+The template receives `cast` as JSON text. Each member has an `id`, a `character`, and an `order`; `as_json` turns the text into a structured value that the template can index and walk.
 
-To read the first actor's id, use this expression:
+To read the first actor's id, use this expression in the `object` of a relationship:
 
 ```json5
-source: "{{ cast | json_decode | first | get(key='id') }}"
+object: "urn:ngsi-ld:Person:{{ cast | as_json | first | get(key='id') }}"
 ```
 
-`json_decode | first` selects the first cast member. `get(key='id')` then reads its id. A `{% for member in cast | json_decode %}` loop can walk through every member.
+`as_json | first` selects the first cast member. `get(key='id')` then reads its id, which the template inserts into the identifier. A `{% for member in cast | as_json %}` loop can walk through every member, and `{{ cast | as_json }}` alone gives the list of members.
 
 ## Add a relationship to a relationship
 
-`hasLeadActor` reads the first cast member's id for its own `object`. Its `properties` block defines the nested attributes. `playsCharacter` is a complete Relationship declaration with its own `type`, `target`, and `source`:
+`hasLeadActor` reads the first cast member's id for its own `object`, and its sub-attributes sit beside it. `playsCharacter` is a complete Relationship declaration with its own `type`, `object`, and `objectType`:
 
 ```json5
 hasLeadActor: {
     type: "Relationship",
-    target: {
-        entity: "Person",
+    object: "urn:ngsi-ld:Person:{{ cast | as_json | first | get(key='id') }}",
+    objectType: "Person",
+    playsCharacter: {
+        type: "Relationship",
+        object: "urn:ngsi-ld:Character:{{ cast | as_json | first | get(key='character') | ascii_id }}",
+        objectType: "Character",
     },
-    source: "{{ cast | json_decode | first | get(key='id') }}",
-    properties: {
-        playsCharacter: {
-            type: "Relationship",
-            target: {
-                entity: "Character",
-            },
-            source: "{{ cast | json_decode | first | get(key='character') }}",
-        },
-        billingOrder: {
-            source: "{{ cast | json_decode | first | get(key='order') }}",
-            transformation: "integer",
-        },
-    },
+    billingOrder: { value: "{{ cast | as_json | first | get(key='order') }}" },
 },
 ```
 
-Cassiopeia resolves the character name against the `Character` target and creates a `Character` URN. For example, `Jake Sully` becomes `urn:ngsi-ld:Character:JakeSully`. If a row has no character value, the nested relationship contributes no link, as a top-level relationship without a source would.
+A character name holds spaces and punctuation, which a URI template would percent-encode, so the [`ascii_id`](https://vela-tools.github.io/cassiopeia/docs/guides/templates#identifier-segments) filter cleans it into an identifier segment, and `Jake Sully` becomes `urn:ngsi-ld:Character:JakeSully`. If a row has no character value, the nested relationship resolves to nothing and is left out, as a top-level relationship with no object would be. `billingOrder` reads the member's `order`, a JSON number, which a Property keeps as it is.
 
 ## Add a sub-attribute to a ListRelationship
 
-`hasCast` reads every cast member's id and turns the results into one `objectList`. Its `castSize` Property is nested under the list relationship, so it describes the list as a whole:
+`hasCast` reads every cast member and turns them into one `objectList`. Its `castSize` Property is nested under the list relationship, so it describes the list as a whole:
 
 ```json5
 hasCast: {
     type: "ListRelationship",
-    target: {
-        entity: "Person",
+    objectList: {
+        each: "{{ cast | as_json }}",
+        object: "urn:ngsi-ld:Person:{{ item.id }}",
     },
-    source: "{% for member in cast | json_decode %}{{ member.id }} {% endfor %}",
-    properties: {
-        castSize: {
-            source: "{{ cast | json_decode | group_by(attribute='id') | length }}",
-            transformation: "integer",
-        },
-    },
+    objectType: "Person",
+    castSize: { value: "{{ cast | as_json | group_by(attribute='id') | length }}" },
 },
 ```
 
-The loop prints one id per cast member, separated by spaces. `ListRelationship` splits those ids into target objects and links each target once, in the order it first appears, so an actor credited for two roles appears once in the `objectList`. `castSize` counts the same way: `group_by` keys the cast by `id`, and the length of the result is the number of distinct members, which is the size of the list.
+`each` gives the list the elements come from, here the decoded cast, and `object` is rendered once per member with that member as `item`, so `{{ item.id }}` is its id. A `ListRelationship` links each target once, in the order it first appears, so an actor credited for two roles appears once in the `objectList`. `castSize` counts the same way: `group_by` keys the cast by `id`, and the length of the result is the number of distinct members, which is the size of the list.
 
 ## Run it
 
@@ -165,4 +152,4 @@ The normalized `Movie` entity for Avatar contains the nested relationship under 
 
 The manifest selects `fail-when-schema` and points to the hand-authored `movie.schema.json`. Validation uses the normalized representation, so the schema can inspect `type`, `object`, `objectList`, and nested attributes directly.
 
-The schema requires every entity to have an `id` and a `type`. When `hasLeadActor` is present, it must be a Relationship with a Person target. Its `playsCharacter` and `billingOrder` sub-attributes are checked when they are present. `hasCast` is checked in the same way, including its integer `castSize` and its `objectList`, whose every element is an object holding a Person target in its single `object` member, as the normalized representation requires (ETSI GS CIM 009 v1.9.1 clause 4.5.22.2). All 4803 films pass this validation.
+The schema requires every entity to have an `id` and a `type`. When `hasLeadActor` is present, it must be a Relationship with a Person target. Its `playsCharacter` and `billingOrder` sub-attributes are checked when they are present. `hasCast` is checked in the same way, including its integer `castSize` and its `objectList`, whose every element is an object holding a Person target in its single `object` member, as the normalized representation requires (ETSI GS CIM 009 v1.9.1 clause 4.5.22.2). The schema also requires the `title` value to be text, so the mapping reads it with `as: "string"`: the CSV reader reads a title such as `2012` or `300` as a number. All 4803 films pass this validation.

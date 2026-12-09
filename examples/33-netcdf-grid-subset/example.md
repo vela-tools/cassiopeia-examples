@@ -47,9 +47,7 @@ SILAM stores its coordinates and concentrations as 32-bit floating point numbers
 The download holds a single forecast hour, so the cell alone identifies a forecast. The mapping names it with a geohash of the cell's coordinates, as the [GRIB1 example](../18-grib1-derived-values/example.md) does:
 
 ```json5
-identity: {
-    entityName: "{{ geohash(lat=latitude, lon=longitude, precision=7) }}",
-},
+id: "urn:ngsi-ld:AirQualityForecast:{{ geohash(lat=latitude, lon=longitude, precision=7) }}",
 ```
 
 Seven geohash characters describe a box about 150 metres across, much finer than the 0.1 degree grid, so no two cells share an identifier. Because the identifier does not include the hour, the same cell keeps the same entity from one forecast run to the next.
@@ -58,12 +56,11 @@ The location rounds the coordinates back to the two decimals the grid is laid ou
 
 ```json5
 location: {
-    source: [
-        "{{ longitude | round(precision=2) }}",
-        "{{ latitude | round(precision=2) }}",
-    ],
     type: "GeoProperty",
-    transformation: "point",
+    value: {
+        type: "Point",
+        coordinates: ["{{ longitude | round(precision=2) }}", "{{ latitude | round(precision=2) }}"],
+    },
 },
 ```
 
@@ -81,35 +78,18 @@ cnc_PM2_5:units = "kg/m3" ;
 Multiplying moles by the molar mass gives kilograms, and a kilogram is 10⁹ micrograms. Ozone is therefore the concentration times 0.048 times 10⁹:
 
 ```json5
-o3: {
-    source: "{% set micrograms = cnc_O3_gas * 0.048 * 1000000000 %}{{ micrograms | round(precision=1) }}",
-    type: "Property",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "GQ",
-        },
-    },
-},
+o3: { value: "{{ (cnc_O3_gas * 0.048 * 1000000000) | round(precision=1) }}", unitCode: "GQ" },
 ```
 
-The `{% set %}` names the product first, so `round` applies to the whole of it. Nitrogen dioxide is the same with 0.046. Fine particulate matter is a mixture with no single molar mass, so SILAM already gives it as a mass in kilograms per cubic metre, and only the factor of 10⁹ remains. `GQ` is the UN/CEFACT Common Code for microgram per cubic metre.
+The parentheses make `round` apply to the whole product, and the value keeps the number `round` gives, so no `as` is needed. Nitrogen dioxide is the same with 0.046. Fine particulate matter is a mixture with no single molar mass, so SILAM already gives it as a mass in kilograms per cubic metre, and only the factor of 10⁹ remains. `GQ` is the UN/CEFACT Common Code for microgram per cubic metre.
 
 ## The validity of a forecast
 
 `AirQualityForecast` states the period a forecast holds for with `validFrom` and `validTo`. SILAM does not state an averaging period for its concentrations: the variables carry no `cell_methods` attribute and the time axis has no bounds. With neither, the mapping reads each value as a forecast for the instant its time names, and writes that instant as both ends of the validity:
 
 ```json5
-validFrom: {
-    source: "{{ time }}",
-    type: "Property",
-    transformation: "datetime",
-},
-validTo: {
-    source: "{{ time }}",
-    type: "Property",
-    transformation: "datetime",
-},
+validFrom: { value: "{{ time }}", valueType: "DateTime" },
+validTo: { value: "{{ time }}", valueType: "DateTime" },
 ```
 
 ## Run it

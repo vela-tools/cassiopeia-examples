@@ -1,26 +1,21 @@
 {
-    version: "v4",
-    dataModel: "City",
-    identity: {
-        // Country and name alone collide for same-named cities within a country; the
-        // coordinate-derived geohash suffix keeps each city's id distinct.
-        entityName: "{{ country }}-{{ name | clean }}-{{ geohash(lat=lat, lon=lng) }}",
-    },
-    attributes: {
-        name: {
-            source: "{{ name }}",
-        },
-        country: {
-            source: "{{ country }}",
-        },
-        location: {
-            type: "GeoProperty",
-            // GeoJSON coordinates are ordered longitude, then latitude.
-            source: [
-                "{{ lng }}",
-                "{{ lat }}",
-            ],
-            transformation: "point",
+    version: "v5",
+    entities: {
+        city: {
+            // Country and name alone collide for same-named cities within a country; the
+            // coordinate-derived geohash suffix keeps each city's id distinct. `ascii_id` cleans
+            // the name into a plain segment (`les Escaldes` becomes `lesEscaldes`); without it,
+            // the space would be percent-encoded instead (`les%20Escaldes`).
+            id: "urn:ngsi-ld:City:{{ country }}-{{ name | ascii_id }}-{{ geohash(lat=lat, lon=lng) }}",
+            type: "City",
+            name: { value: "{{ name }}" },
+            country: { value: "{{ country }}" },
+            location: {
+                type: "GeoProperty",
+                // GeoJSON coordinates are ordered longitude, then latitude. The source stores them
+                // as text, and a coordinate template that gives text is read as a number.
+                value: { type: "Point", coordinates: ["{{ lng }}", "{{ lat }}"] },
+            },
         },
     },
 }

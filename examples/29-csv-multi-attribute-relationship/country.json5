@@ -1,32 +1,21 @@
 {
-    version: "v4",
-    // No published Smart Data Model covers this country list. The mapping is used to create the
-    // relationship targets referenced by the airport and airline entities.
-    dataModel: "Country",
-    identity: {
-        // The country name is the identity. An airport or airline that uses the same name therefore
-        // resolves to the same URN. Rows that share a name were merged by collapse-countries.awk, so
-        // each row has its own id.
-        entityName: "{{ this[0] }}",
-    },
-    attributes: {
-        name: {
-            source: "{{ this[0] }}",
-            type: "Property",
-            transformation: "string",
-        },
-        isoCode: {
-            source: "{% if this[1] %}{{ this[1] }}{% endif %}",
-            type: "Property",
-            transformation: "string",
-        },
-        // The merged row holds every DAFIF code of the country, separated by spaces. Split them into
-        // a list, which keeps one shape whether a country has one code or several. A country with no
-        // code has no dafifCode.
-        dafifCode: {
-            source: "{% if this[2] %}{{ this[2] | split(pat=' ') }}{% endif %}",
-            type: "Property",
-            transformation: "array",
+    version: "v5",
+    entities: {
+        // A plain type with no published schema: the country list is the one type here that has no
+        // Smart Data Model, so it is validated against nothing and used only as a relationship target.
+        country: {
+            // The country name is the identity, cleaned by `ascii_id` into an identifier segment, so an
+            // airport or airline that names its country as text and cleans it the same way resolves to
+            // the same URN this mapping mints. The source lists some countries once per DAFIF code;
+            // collapse-countries.awk has already merged those into one row per name.
+            id: "urn:ngsi-ld:Country:{{ this[0] | ascii_id }}",
+            type: "Country",
+            name: { value: "{{ this[0] }}" },
+            isoCode: { value: "{% if this[1] %}{{ this[1] }}{% endif %}" },
+            // Every DAFIF code the country has, always as a list so the shape does not depend on how many
+            // there are: ["UK"] for most, ["GZ", "WE"] for Palestine. The collapsed row holds the codes
+            // space-separated; a country with none is guarded off, so the attribute is left out.
+            dafifCode: { value: "{% if this[2] %}{{ this[2] | split(pat=' ') }}{% endif %}" },
         },
     },
 }

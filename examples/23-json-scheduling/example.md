@@ -58,15 +58,14 @@ The mapping depends on three details. Coordinates are under `location`. Measurem
 
 ## One entity per sensor
 
-The identity is `sensor.id`, not the record's `id`:
+The entity's `id` is built from `sensor.id`, not from the record's `id`:
 
 ```json5
-identity: {
-    entityName: "{{ sensor.id }}",
-}
+id: "urn:ngsi-ld:AirQualityObserved:{{ sensor.id }}",
+dataModel: "dataModel.Environment/AirQualityObserved",
 ```
 
-The measurement `id` changes every five minutes. Using it as the identity would create a new entity on every poll. Using `sensor.id` makes each poll update the same `urn:ngsi-ld:AirQualityObserved:<sensor.id>`. A station can have several sensors: the SDS011 above shares location `30315` with DHT22 sensor `44607`, but each sensor gets its own entity.
+The measurement `id` changes every five minutes. Building the identifier from it would create a new entity on every poll. Building it from `sensor.id` makes each poll update the same `urn:ngsi-ld:AirQualityObserved:<sensor.id>`. `dataModel` names the published Smart Data Model, and Cassiopeia reads the entity type, `AirQualityObserved`, from it. A station can have several sensors: the SDS011 above shares location `30315` with DHT22 sensor `44607`, but each sensor gets its own entity.
 
 ## Picking a reading out of the array
 
@@ -74,29 +73,20 @@ A measurement is not stored at a fixed key. The mapping must find the `sensordat
 
 ```json5
 pm10: {
-    source: "{% for v in sensordatavalues %}{% if v.value_type == 'P1' %}{{ v.value }}{% endif %}{% endfor %}",
-    type: "Property",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "GQ",
-        },
-        observedAt: {
-            source: "{{ timestamp | replace(from=' ', to='T') }}Z",
-            type: "Property",
-            transformation: "datetime",
-        },
-    },
-}
+    value: "{% for v in sensordatavalues %}{% if v.value_type == 'P1' %}{{ v.value }}{% endif %}{% endfor %}",
+    as: "number",
+    observedAt: "{{ timestamp }}",
+    unitCode: "GQ",
+},
 ```
 
-The loop emits the value whose code matches. If a sensor does not report that code, the loop emits nothing, `float` receives an empty string, and the attribute is dropped. One mapping can therefore serve both sensor types; each entity contains only the readings its sensor provides.
+The loop emits the value whose code matches, as text, and `as: "number"` reads that text as a number. If a sensor does not report that code, the loop emits nothing, `as: "number"` receives blank text, and the attribute is left out. One mapping can therefore serve both sensor types; each entity contains only the readings its sensor provides. `unitCode` and `observedAt` sit beside the value, where the normalized representation writes them.
 
 ## Units, humidity, and the timestamp
 
 `GQ` is the UN/CEFACT Common Code for microgram per cubic metre, and `CEL` is the code for degrees Celsius. Humidity needs one conversion: `AirQualityObserved` expects `relativeHumidity` as a ratio in `[0, 1]`, while the feed reports a percentage. The mapping divides it by 100 with `{{ v.value | float / 100 }}` and assigns `C62`, the code for "one".
 
-The feed timestamp is `2026-08-25 11:56:33` in UTC. The mapping changes the space to `T` and appends `Z`, producing the RFC 3339 value `2026-08-25T11:56:33Z`. It becomes `dateObserved` and each reading's `observedAt`. That qualifier lets a broker retain successive polls as history. The [weather example](../14-xml-unit-code/example.md) covers units and `observedAt` in more detail.
+The feed timestamp is `2026-08-25 11:56:33` in UTC. A space-separated stamp that names no zone is read as UTC (see [Read dates and times](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#read-dates-and-times)), so `value: "{{ timestamp }}"` with `valueType: "DateTime"` writes the RFC 3339 value `2026-08-25T11:56:33Z` to `dateObserved`, and `observedAt: "{{ timestamp }}"` writes the same instant to each reading. That qualifier lets a broker retain successive polls as history. The [weather example](../14-xml-unit-code/example.md) covers units and `observedAt` in more detail.
 
 ## The manifest and the schedule
 

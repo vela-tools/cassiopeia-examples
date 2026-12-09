@@ -1,69 +1,33 @@
 {
-    version: "v4",
-    dataModel: "dataModel.Environment/AirQualityForecast",
-    // One forecast per grid cell. The download holds a single forecast hour, so the cell alone is the
-    // key, and a geohash of seven characters, about 150 metres across, tells 0.1 degree cells apart.
-    identity: {
-        entityName: "{{ geohash(lat=latitude, lon=longitude, precision=7) }}",
-    },
-    attributes: {
-        // SILAM stores its coordinates as 32-bit floats, and some centres are the neighbour of the
-        // grid's decimal, so 45.65 reads back as 45.649998. Two decimals are what the 0.1 degree grid
-        // holds.
-        location: {
-            source: [
-                "{{ longitude | round(precision=2) }}",
-                "{{ latitude | round(precision=2) }}",
-            ],
-            type: "GeoProperty",
-            transformation: "point",
-        },
-        // The file gives no averaging period for the concentrations, no cell_methods and no time
-        // bounds, so each value is read as a forecast for the instant its time names, and that
-        // instant is both ends of the validity.
-        validFrom: {
-            source: "{{ time }}",
-            type: "Property",
-            transformation: "datetime",
-        },
-        validTo: {
-            source: "{{ time }}",
-            type: "Property",
-            transformation: "datetime",
-        },
-        // The gases are counted in moles per cubic metre. Each variable's molar_mass attribute gives
-        // the mass SILAM used, in kilograms per mole, and a kilogram is 10^9 micrograms. GQ is the
-        // UN/CEFACT code for microgram per cubic metre.
-        o3: {
-            source: "{% set micrograms = cnc_O3_gas * 0.048 * 1000000000 %}{{ micrograms | round(precision=1) }}",
-            type: "Property",
-            transformation: "float",
-            properties: {
-                unitCode: {
-                    source: "GQ",
+    version: "v5",
+    entities: {
+        airQualityForecast: {
+            // One forecast per grid cell. The download holds a single forecast hour, so the cell alone is the
+            // key, and a geohash of seven characters, about 150 metres across, tells 0.1 degree cells apart.
+            id: "urn:ngsi-ld:AirQualityForecast:{{ geohash(lat=latitude, lon=longitude, precision=7) }}",
+            dataModel: "dataModel.Environment/AirQualityForecast",
+            // SILAM stores its coordinates as 32-bit floats, and some centres are the neighbour of the
+            // grid's decimal, so 45.65 reads back as 45.649998. Two decimals are what the 0.1 degree grid
+            // holds.
+            location: {
+                type: "GeoProperty",
+                value: {
+                    type: "Point",
+                    coordinates: ["{{ longitude | round(precision=2) }}", "{{ latitude | round(precision=2) }}"],
                 },
             },
-        },
-        no2: {
-            source: "{% set micrograms = cnc_NO2_gas * 0.046 * 1000000000 %}{{ micrograms | round(precision=1) }}",
-            type: "Property",
-            transformation: "float",
-            properties: {
-                unitCode: {
-                    source: "GQ",
-                },
-            },
-        },
-        // Particulate matter is already a mass, in kilograms per cubic metre.
-        pm25: {
-            source: "{% set micrograms = cnc_PM2_5 * 1000000000 %}{{ micrograms | round(precision=1) }}",
-            type: "Property",
-            transformation: "float",
-            properties: {
-                unitCode: {
-                    source: "GQ",
-                },
-            },
+            // The file gives no averaging period for the concentrations, no cell_methods and no time
+            // bounds, so each value is read as a forecast for the instant its time names, and that
+            // instant is both ends of the validity.
+            validFrom: { value: "{{ time }}", valueType: "DateTime" },
+            validTo: { value: "{{ time }}", valueType: "DateTime" },
+            // The gases are counted in moles per cubic metre. Each variable's molar_mass attribute gives
+            // the mass SILAM used, in kilograms per mole, and a kilogram is 10^9 micrograms. GQ is the
+            // UN/CEFACT code for microgram per cubic metre.
+            o3: { value: "{{ (cnc_O3_gas * 0.048 * 1000000000) | round(precision=1) }}", unitCode: "GQ" },
+            no2: { value: "{{ (cnc_NO2_gas * 0.046 * 1000000000) | round(precision=1) }}", unitCode: "GQ" },
+            // Particulate matter is already a mass, in kilograms per cubic metre.
+            pm25: { value: "{{ (cnc_PM2_5 * 1000000000) | round(precision=1) }}", unitCode: "GQ" },
         },
     },
 }

@@ -57,17 +57,17 @@ A GeoJSON `FeatureCollection` is a list of features. Cassiopeia exposes each fea
 }
 ```
 
-The mapping accesses those values with `{{ id }}`, `{{ geometry }}`, and `{{ properties.STRNAM }}`.
+The mapping reads those values with `{{ id }}`, `{{ geometry }}`, and `{{ properties.STRNAM }}`.
 
 ## Choose the model
 
-Examples 1 and 2 used bare model names. This mapping names a published model together with its repository:
+Examples 1 and 2 named their entity types with `type`. This mapping names a published model together with its repository, with `dataModel`:
 
 ```json5
 dataModel: "dataModel.Parking/OffStreetParking",
 ```
 
-The `dataModel.Parking` qualifier tells Cassiopeia where to find `OffStreetParking` in the downloaded catalog, including its schema. The model defines the available attributes and accepted shapes: vocabulary arrays for `category` and `allowedVehicleType`, text for `openingHours`, `description`, and `dataProvider`, an `address` object, and a required `location`. The mapping supplies the fields supported by the source.
+The `dataModel.Parking` qualifier tells Cassiopeia where to find `OffStreetParking` in the downloaded catalog, including its schema. The entity's type is the model's name, so the template declares no `type` of its own. See [Bind a Smart Data Model](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#bind-a-smart-data-model). The model defines the available attributes and accepted shapes: vocabulary arrays for `category` and `allowedVehicleType`, text for `openingHours`, `description`, and `dataProvider`, an `address` object, and a required `location`. The mapping supplies the fields supported by the source.
 
 ## Write the mapping
 
@@ -75,71 +75,28 @@ The full mapping is in [parking.json5](parking.json5). It maps the street and ho
 
 ```json5
 {
-    version: "v4",
-    dataModel: "dataModel.Parking/OffStreetParking",
-    identity: {
-        entityName: "{{ id }}",
-    },
-    attributes: {
-        name: {
-            source: "{{ properties.STRNAM }}",
-            type: "Property",
-            transformation: "string",
-        },
-        description: {
-            source: "{{ properties.BESCHREIBUNG }}",
-            type: "Property",
-            transformation: "string",
-        },
-        category: {
-            source: "forDisabled",
-            type: "Property",
-            transformation: "array",
-        },
-        allowedVehicleType: {
-            source: "car",
-            type: "Property",
-            transformation: "array",
-        },
-        openingHours: {
-            source: "{{ properties.ZEITRAUM }}",
-            type: "Property",
-            transformation: "string",
-        },
-        dataProvider: {
-            source: "Stadt Wien",
-            type: "Property",
-            transformation: "string",
-        },
-        source: {
-            source: "https://www.data.gv.at/katalog/en/dataset/4315e096-f51e-4b56-8235-57be9789a62c",
-            type: "Property",
-            transformation: "string",
-        },
-        location: {
-            // The feature already contains the geometry, so no coordinate mapping is needed.
-            source: "{{ geometry }}",
-            type: "GeoProperty",
-            transformation: "geometry",
-        },
-        address: {
-            type: "Property",
-            transformation: "object",
-            mappings: {
-                streetAddress: {
-                    source: "{{ properties.STRNAM }} {{ properties.ONR_VON }}",
-                    type: "Property",
-                    transformation: "string",
-                },
-                addressLocality: {
-                    source: "Wien",
-                    type: "Property",
-                    transformation: "string",
-                },
-                addressCountry: {
-                    source: "Austria",
-                    type: "Property",
-                    transformation: "string",
+    version: "v5",
+    entities: {
+        offStreetParking: {
+            id: "urn:ngsi-ld:OffStreetParking:{{ id }}",
+            dataModel: "dataModel.Parking/OffStreetParking",
+            name: { value: "{{ properties.STRNAM }}" },
+            description: { value: "{{ properties.BESCHREIBUNG }}" },
+            category: { value: ["forDisabled"] },
+            allowedVehicleType: { value: ["car"] },
+            openingHours: { value: "{{ properties.ZEITRAUM }}" },
+            dataProvider: { value: "Stadt Wien" },
+            source: { value: "https://www.data.gv.at/katalog/en/dataset/4315e096-f51e-4b56-8235-57be9789a62c" },
+            location: {
+                type: "GeoProperty",
+                // The feature already contains the geometry, so no coordinate mapping is needed.
+                value: "{{ geometry }}",
+            },
+            address: {
+                value: {
+                    streetAddress: "{{ properties.STRNAM }} {{ properties.ONR_VON }}",
+                    addressLocality: "Wien",
+                    addressCountry: "Austria",
                 },
             },
         },
@@ -147,9 +104,9 @@ The full mapping is in [parking.json5](parking.json5). It maps the street and ho
 }
 ```
 
-The feature's own `id` becomes the entity identity. `name`, `description`, and `openingHours` copy their source fields. `category` and `allowedVehicleType` use the model's vocabulary values, `forDisabled` and `car`, and `transformation: "array"` gives each the required array shape. `dataProvider` and `source` record provenance. The `address` mapping joins the street and house number into `streetAddress`. Empty descriptions or opening hours are omitted rather than written as null.
+The feature's own `id` becomes the entity identifier: the `id` template inserts it after `urn:ngsi-ld:OffStreetParking:`. `name`, `description`, and `openingHours` copy their source fields. `category` and `allowedVehicleType` use the model's vocabulary values, `forDisabled` and `car`, and an array in `value` gives each the required array shape. `dataProvider` and `source` record provenance. The `address` value is an object whose members are templates: it joins the street and house number into `streetAddress` and adds the locality and country as literal text. Empty descriptions or opening hours are omitted rather than written as null.
 
-In example 2, the mapping built a point from two coordinate strings. Here the feature already has a geometry, so the `geometry` transformation passes it directly into the `GeoProperty`.
+In example 2, the mapping built a point from two coordinate strings. Here the feature already has a geometry, so `location` is a `GeoProperty` whose `value` reads `{{ geometry }}` and passes the geometry through.
 
 Two source fields are deliberately left for a [later example](../05-geojson-attribute-guards/example.md), which returns to this same parking dataset. They need conditional logic to pass validation: the numeric `KATEGORIE` must become the model's `category` and `requiredPermit` vocabulary values, while `STELLPL_ANZ` uses `-1` for an unknown count, which `totalSpotNumber` rejects.
 
@@ -202,7 +159,7 @@ A row that fills in the optional fields comes out like this:
 
 ```json
 {
-    "id": "urn:ngsi-ld:OffStreetParking:BEHINDERTENPARKPLATZOGD15651436",
+    "id": "urn:ngsi-ld:OffStreetParking:BEHINDERTENPARKPLATZOGD.15651436",
     "type": "OffStreetParking",
     "name": {
         "type": "Property",
@@ -257,4 +214,4 @@ A row that fills in the optional fields comes out like this:
 }
 ```
 
-The entity is an `OffStreetParking` from the published model, and it passed that model's schema. The id keeps only URN-safe characters, so the dot in the feature id is dropped.
+The entity is an `OffStreetParking` from the published model, and it passed that model's schema. The dot in the feature id is a character a URN allows, so the identifier keeps the feature id as it is.

@@ -1,45 +1,25 @@
 {
-    version: "v4",
-    dataModel: "dataModel.Aeronautics/Flight",
-    identity: {
-        // A route has no id of its own, so its identity is the airline and the two endpoints. Every
-        // such triple in this file is distinct, so each route becomes its own Flight; were a triple
-        // to repeat, those rows would collapse onto one entity.
-        entityName: "{{ this[0] }}-{{ this[2] }}-{{ this[4] }}",
-    },
-    attributes: {
-        // Four relationships, each keyed on the id the source row carries. The Flight model defines
-        // all four, so they validate against its schema.
-        belongsToAirline: {
-            source: "{{ this[1] }}",
-            type: "Relationship",
-            target: {
-                entity: "Airline",
-            },
-        },
-        departsFromAirport: {
-            source: "{{ this[3] }}",
-            type: "Relationship",
-            target: {
-                entity: "Airport",
-            },
-        },
-        arrivesToAirport: {
-            source: "{{ this[5] }}",
-            type: "Relationship",
-            target: {
-                entity: "Airport",
-            },
-        },
-        // The primary aircraft: the first of the equipment codes. Most rows hold the codes as text; a
-        // lone numeric code, a plane whose IATA code is all digits, is read as a number, so it is
-        // used directly rather than split. Linking every aircraft, not just the first, is the subject
-        // of the next example.
-        hasAircraftModel: {
-            source: "{% if this[8] is string %}{{ this[8] | split(pat=' ') | first }}{% else %}{{ this[8] }}{% endif %}",
-            type: "Relationship",
-            target: {
-                entity: "AircraftModel",
+    version: "v5",
+    entities: {
+        flight: {
+            // A route has no id of its own, so its identity is the airline and the two endpoints. Every
+            // such triple in this file is distinct, so each route becomes its own Flight; were a triple
+            // to repeat, those rows would collapse onto one entity.
+            id: "urn:ngsi-ld:Flight:{{ this[0] }}-{{ this[2] }}-{{ this[4] }}",
+            dataModel: "dataModel.Aeronautics/Flight",
+            // Four relationships, each keyed on the id the source row carries. The Flight model defines
+            // all four, so they validate against its schema.
+            belongsToAirline: { type: "Relationship", object: "urn:ngsi-ld:Airline:{{ this[1] }}", objectType: "Airline" },
+            departsFromAirport: { type: "Relationship", object: "urn:ngsi-ld:Airport:{{ this[3] }}", objectType: "Airport" },
+            arrivesToAirport: { type: "Relationship", object: "urn:ngsi-ld:Airport:{{ this[5] }}", objectType: "Airport" },
+            // The primary aircraft: the first of the equipment codes. `tokens` splits the field into its
+            // codes and reads a lone numeric code, a plane whose IATA code is all digits, as its text.
+            // The guard keeps the whole identifier off a route whose equipment is missing. Linking every
+            // aircraft, not just the first, is the subject of the next example.
+            hasAircraftModel: {
+                type: "Relationship",
+                object: "{% if this[8] %}urn:ngsi-ld:AircraftModel:{{ this[8] | tokens | first }}{% endif %}",
+                objectType: "AircraftModel",
             },
         },
     },

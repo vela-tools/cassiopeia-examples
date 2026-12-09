@@ -57,19 +57,17 @@ A GRIB file stores one field per parameter. Cassiopeia groups fields with the sa
 }
 ```
 
-Templates read the keys directly, for example `{{ dewpoint }}`, without `this[...]`. Temperature, wind, and pressure are measured at different levels, so they arrive as separate records and a shared identity merges them into one entity, as in the [GRIB1 example](../18-grib1-derived-values/example.md#merging-two-levels-into-one-observation). The `{% if ... is defined %}` guard on each attribute ensures that a record contributes only fields it contains.
+Templates read the keys directly, for example `{{ dewpoint }}`, without `this[...]`. Temperature, wind, and pressure are measured at different levels, so they arrive as separate records and a shared entity `id` merges them into one entity, as in the [GRIB1 example](../18-grib1-derived-values/example.md#merging-two-levels-into-one-observation). The `{% if ... is defined %}` guard on each attribute ensures that a record contributes only fields it contains.
 
 ## One entity per grid cell
 
-The identity has to be the same for every record of a cell and different for every cell. On a regular grid, the cell's own coordinates already are that key, so the mapping uses them, rounded to whole degrees:
+The `id` has to be the same for every record of a cell and different for every cell. On a regular grid, the cell's own coordinates already are that key, so the mapping uses them, rounded to whole degrees:
 
 ```json5
-identity: {
-    entityName: "{{ latitude | round | int }}_{{ longitude | round | int }}",
-},
+id: "urn:ngsi-ld:WeatherObserved:{{ latitude | round | int }}_{{ longitude | round | int }}",
 ```
 
-The rounding is needed because a coordinate arrives as `46.0` and an identifier does not keep the dot, so `46.0` would become `460`. `round | int` writes `46`, so the cell over Slovenia quoted below is `urn:ngsi-ld:WeatherObserved:46_14`. Whole degrees are exact here because the grid is one degree; a finer grid would need the fraction kept in the key.
+The rounding keeps the fraction out of the identifier: a coordinate arrives as `46.0`, and a number inserted into an `id` is written as its JSON text, so `46.0` would stay `46.0`. `round | int` writes `46`, so the cell over Slovenia quoted below is `urn:ngsi-ld:WeatherObserved:46_14` ([Choose the entity identity](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#choose-the-entity-identity)). Whole degrees are exact here because the grid is one degree; a finer grid would need the fraction kept in the key.
 
 The grid runs from latitude 90 down to -90, so both poles are rows of their own. Keying on the coordinates keeps them apart, which a geohash, the location key of the [earlier examples](../02-json-id-collision/example.md), does not: it gives latitude 90 the same code as latitude -90.
 
@@ -79,26 +77,17 @@ The model stores wind as eastward (`u`) and northward (`v`) components. `wind_sp
 
 ```json5
 windSpeed: {
-    source: "{% if wind_u is defined %}{{ wind_speed(u=wind_u, v=wind_v) }}{% endif %}",
-    type: "Property",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "MTS",
-        },
-    },
+    value: "{% if wind_u is defined %}{{ wind_speed(u=wind_u, v=wind_v) }}{% endif %}",
+    unitCode: "MTS",
 },
 windDirection: {
-    source: "{% if wind_u is defined %}{{ wind_direction(u=wind_u, v=wind_v) }}{% endif %}",
-    type: "Property",
-    transformation: "integer",
-    properties: {
-        unitCode: {
-            source: "DD",
-        },
-    },
+    value: "{% if wind_u is defined %}{{ wind_direction(u=wind_u, v=wind_v) }}{% endif %}",
+    as: "integer",
+    unitCode: "DD",
 },
 ```
+
+A template whose whole output is one expression keeps that expression's type ([Keep a value's type](https://vela-tools.github.io/cassiopeia/docs/guides/templates#keep-a-values-type)), so the speed is written as a number with no `as`. The bearing has a fraction, so `as: "integer"` writes whole degrees.
 
 ## Converting and rescaling the rest
 
@@ -111,18 +100,16 @@ The remaining fields need arithmetic or one rescaling step to produce the units 
 
 ```json5
 relativeHumidity: {
-    source: "{% if humidity is defined %}{{ map_range(value=humidity, in_min=0, in_max=100, out_min=0, out_max=1) }}{% endif %}",
-    type: "Property",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "C62",
-        },
-    },
+    value: "{% if humidity is defined %}{{ map_range(value=humidity, in_min=0, in_max=100, out_min=0, out_max=1) }}{% endif %}",
+    unitCode: "C62",
 },
 ```
 
-The wind gust (`gust`) is already a speed in metres per second and passes through directly.
+The wind gust (`gust`) is already a speed in metres per second and passes through directly. It needs no guard: a plain reference to a field the record does not have resolves to nothing, so a record without it leaves the attribute off:
+
+```json5
+gustSpeed: { value: "{{ gust }}", unitCode: "MTS" },
+```
 
 ## Run it
 

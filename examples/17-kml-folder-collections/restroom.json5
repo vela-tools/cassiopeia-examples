@@ -1,22 +1,17 @@
 {
-    version: "v4",
-    dataModel: "PublicRestroom",
-    // The "Restrooms" folder becomes the `restrooms` namespace. Labels read "Restrooms -<nbsp>Pier 84
-    // at W. 44th St."; the anchored strip removes the "Restrooms" prefix and its trailing punctuation,
-    // keeping the interior of the name (its own periods and spaces) intact.
-    identity: {
-        entityName: "{{ restrooms.properties.name | regex_replace(pattern='^Restrooms[^0-9A-Za-z]+', rep='') | trim | clean }}",
-    },
-    attributes: {
-        name: {
-            source: "{{ restrooms.properties.name | regex_replace(pattern='^Restrooms[^0-9A-Za-z]+', rep='') | trim }}",
-            type: "Property",
-            transformation: "string",
-        },
-        location: {
-            source: "{{ restrooms.geometry }}",
-            type: "GeoProperty",
-            transformation: "geometry",
+    version: "v5",
+    entities: {
+        publicRestroom: {
+            // The "Restrooms" folder becomes the `restrooms` namespace. Labels read "Restrooms -<nbsp>Pier 84
+            // at W. 44th St."; the anchored strip removes the "Restrooms" prefix and its trailing punctuation,
+            // keeping the interior of the name (its own periods and spaces) intact. ascii_id then cleans the name to an
+            // identifier segment, so "Pier 84 at W. 44th St." gives Pier84atW44thSt.
+            id: "urn:ngsi-ld:PublicRestroom:{{ restrooms.properties.name | regex_replace(pattern='^Restrooms[^0-9A-Za-z]+', rep='') | trim | ascii_id }}",
+            type: "PublicRestroom",
+            name: {
+                value: "{{ restrooms.properties.name | regex_replace(pattern='^Restrooms[^0-9A-Za-z]+', rep='') | trim }}",
+            },
+            location: { type: "GeoProperty", value: "{{ restrooms.geometry }}" },
         },
     },
 }

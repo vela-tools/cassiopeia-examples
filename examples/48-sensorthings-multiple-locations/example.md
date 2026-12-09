@@ -102,25 +102,16 @@ The Thing's `properties` describe the station. `stationID` is the ministry's sta
 
 ```json5
 address: {
-    transformation: "object",
-    mappings: {
-        streetAddress: {
-            source: "{% for place in locations %}{% if place.encodingType == 'address' %}{{ place.location.address }}{% endif %}{% endfor %}",
-        },
-        addressLocality: {
-            source: "{{ thing.properties.township }}",
-        },
-        addressRegion: {
-            source: "{{ thing.properties.city }}",
-        },
-        addressCountry: {
-            source: "TW",
-        },
+    value: {
+        streetAddress: "{% for place in locations %}{% if place.encodingType == 'address' %}{{ place.location.address }}{% endif %}{% endfor %}",
+        addressLocality: "{{ thing.properties.township }}",
+        addressRegion: "{{ thing.properties.city }}",
+        addressCountry: "TW",
     },
 },
 ```
 
-The address Location comes second on every station, so `{{ locations[1].location.address }}` would read it. On another Thing, the same index reads whatever comes second, and a server that adds or replaces a Location changes the order. The loop picks the Location whose `encodingType` is `address`, wherever it sits, and gives nothing for a Thing without one. `mappings` builds `address` as an object, the shape Smart Data Models use for a postal address. A member whose template gives nothing is left out of the object.
+The address Location comes second on every station, so `{{ locations[1].location.address }}` would read it. On another Thing, the same index reads whatever comes second, and a server that adds or replaces a Location changes the order. The loop picks the Location whose `encodingType` is `address`, wherever it sits, and gives nothing for a Thing without one. A `value` written as an object builds `address` as a JSON object whose members are templates, the shape Smart Data Models use for a postal address (see [Build nested values](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#build-nested-values)). A member whose template gives nothing is left out of the object, so a Thing without an address Location would get no `streetAddress`. The loop renders text, and text that is empty is nothing.
 
 ## A station as a point of interest
 
@@ -128,9 +119,9 @@ These stations have no readings, so an observation model does not fit: `AirQuali
 
 - `name` is the English name, `Keelung`, which `PointOfInterest` requires, and `alternateName` the Chinese one, `基隆`.
 - `description` is the Thing's own name.
-- `category` holds the station type as the ministry writes it: 一般測站 (general) at 60 stations, 交通測站 (traffic) at six, and 工業測站 (industrial) at five. The rest are background, park and other stations.
+- `category` holds the station type as the ministry writes it, as an array of one item, `["{{ thing.properties.stationType }}"]`: 一般測站 (general) at 60 stations, 交通測站 (traffic) at six, and 工業測站 (industrial) at five. The rest are background, park and other stations.
 - `dataProvider` is the authority, and `location` the point.
-- The identity is the station code, so Keelung's entity is `urn:ngsi-ld:PointOfInterest:taiwan-EPA001`.
+- The identifier is built from the station code, so Keelung's entity is `urn:ngsi-ld:PointOfInterest:taiwan-EPA001`. `dataModel` names the Smart Data Model, and the entity takes the type `PointOfInterest` from it.
 
 ## Run it
 

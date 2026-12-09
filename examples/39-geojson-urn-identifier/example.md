@@ -2,7 +2,7 @@
 
 The World Ozone and Ultraviolet Radiation Data Centre (WOUDC) publishes a register that describes each of its datasets. This example maps the register's eleven records to `Dataset` entities, and reads four values that are identifiers in their own right: a URN, a DOI, a contact page, and a list of vocabulary IRIs.
 
-The idea this example adds is that a value that has to be a URN or an IRI can be read as one. The `urn` and `iri` transformations check the value, write it in its normal form, and drop a value that is neither, with a warning, instead of passing any text through. [Example 26](../26-csv-vocab-property/example.md) reads an IRI into a `VocabProperty`; here the same checks apply to a plain `Property` and to every item of a `ListProperty`.
+The idea this example adds is that a value that has to be a URN or an IRI can be read as one. `as: "urn"` and `as: "iri"` check the value, write it in its normal form, and drop a value that is neither, with a warning, instead of passing any text through. [Example 26](../26-csv-vocab-property/example.md) reads an IRI into a `VocabProperty`; here the same checks apply to a plain `Property` and to every item of a `ListProperty`.
 
 ## Get the data
 
@@ -43,55 +43,45 @@ The mapping also reads `description`, and ignores the rest. The feature's own me
 
 ## A URN as a value
 
-`id` is a URN in the `wmo` namespace. Cassiopeia does not use a feature's id as the NGSI-LD entity id on its own, and this one is not wanted there: an entity id is itself a URN, `urn:ngsi-ld:Dataset:...`, so the WMO identifier stays a value and the identity takes its last segment:
+`id` is a URN in the `wmo` namespace. Cassiopeia does not use a feature's id as the NGSI-LD entity id on its own, and this one is not wanted there: an entity id is itself a URN, `urn:ngsi-ld:Dataset:...`, so the WMO identifier stays a value and the entity's `id` takes its last segment:
 
 ```json5
-identity: {
-    entityName: "{{ id | split(pat=':') | last | replace(from='.', to='-') }}",
-},
+id: "urn:ngsi-ld:Dataset:{{ id | split(pat=':') | last }}",
 ```
 
-The `replace` matters for two records, `UmkehrN14_1.0` and `UmkehrN14_2.0`. A dot is not kept in an identifier, so without it they would become `UmkehrN14_10` and `UmkehrN14_20`, which read as other levels. As hyphens they are `UmkehrN14_1-0` and `UmkehrN14_2-0`.
+The value the template inserts is percent-encoded, and a dot is a character a URN's last part admits, so two records, `UmkehrN14_1.0` and `UmkehrN14_2.0`, keep their level as `urn:ngsi-ld:Dataset:UmkehrN14_1.0` and `urn:ngsi-ld:Dataset:UmkehrN14_2.0` (see [Choose the entity identity](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#choose-the-entity-identity)).
 
-The URN itself is kept as a `Property` read through the `urn` transformation:
+The URN itself is kept as a `Property` read with `as: "urn"`:
 
 ```json5
-metadataIdentifier: {
-    source: "{{ id }}",
-    type: "Property",
-    transformation: "urn",
-},
+metadataIdentifier: { value: "{{ id }}", as: "urn" },
 ```
 
-The transformation admits only a URN (RFC 8141) and writes it in its normal form: the `urn:` prefix and the namespace identifier lowercased, percent-encodings in uppercase hex, and the rest of the text as it is. `URN:WMO:md:org-woudc:Spectral` would come out as `urn:wmo:md:org-woudc:Spectral`. Text that is no URN is dropped, and the run warns under `extractor-urn-unreadable`. On a `Property` the result is text, so the value is written as `"urn:wmo:md:org-woudc:Spectral"`.
+The reading admits only a URN (RFC 8141) and writes it in its normal form: the `urn:` prefix and the namespace identifier lowercased, percent-encodings in uppercase hex, and the rest of the text as it is. `URN:WMO:md:org-woudc:Spectral` would come out as `urn:wmo:md:org-woudc:Spectral`. Text that is no URN is dropped, and the run warns under `extractor-urn-unreadable`. On a `Property` the result is text, so the value is written as `"urn:wmo:md:org-woudc:Spectral"`.
 
 ## IRIs as values
 
-A DOI is held as a scheme and a suffix in two members. A template joins them, and the `iri` transformation checks that the result is an absolute IRI (RFC 3987):
+A DOI is held as a scheme and a suffix in two members. A template joins them, and `as: "iri"` checks that the result is an absolute IRI (RFC 3987):
 
 ```json5
-doi: {
-    source: "{{ properties.externalIds[0].scheme }}/{{ properties.externalIds[0].value }}",
-    type: "Property",
-    transformation: "iri",
-},
+doi: { value: "{{ properties.externalIds[0].scheme }}/{{ properties.externalIds[0].value }}", as: "iri" },
 ```
 
 This gives `https://doi.org/10.14287/10000011`. Like `urn`, `iri` writes the normal form: the scheme and host lowercased, percent-encodings in uppercase hex, and for `http` and `https` the default port dropped and an empty path written as `/`. Text that is no absolute IRI, a relative reference such as `/a/b` included, is dropped and the run warns under `extractor-iri-unreadable`. The contact page is read the same way.
 
 ## A list of IRIs
 
-A record names one or two vocabularies its themes come from, so the list has a different length from record to record. The template gathers the `scheme` of each theme into one text and splits it, and the `iri` transformation on a `ListProperty` then reads every item:
+A record names one or two vocabularies its themes come from, so the list has a different length from record to record. The template gathers the `scheme` of each theme into one text and splits it, and `as: "iri"` on a `ListProperty` then reads every item:
 
 ```json5
 themeSchemes: {
-    source: "{% set_global schemes = '' %}{% for theme in properties.themes %}{% set_global schemes = schemes ~ theme.scheme ~ ' ' %}{% endfor %}{% if schemes != '' %}{{ schemes | trim | split(pat=' ') }}{% endif %}",
     type: "ListProperty",
-    transformation: "iri",
+    valueList: "{% set_global schemes = '' %}{% for theme in properties.themes %}{% set_global schemes = schemes ~ theme.scheme ~ ' ' %}{% endfor %}{% if schemes != '' %}{{ schemes | trim | split(pat=' ') }}{% endif %}",
+    as: "iri",
 },
 ```
 
-On a `ListProperty`, a transformation says how to read each item. An item the transformation cannot read drops the whole attribute, because a list's order carries meaning and no item may vanish from it unannounced; the entity is still written. The `{% if schemes != '' %}` guard gives a record with no themes no attribute.
+On a `ListProperty`, `as` says how to read each item. An item the reading cannot read drops the whole attribute, because a list's order carries meaning and no item may vanish from it unannounced; the entity is still written. The `{% if schemes != '' %}` guard gives a record with no themes no attribute.
 
 ## Run it
 
@@ -184,4 +174,4 @@ The first dataset carries all three kinds of identifier. The description and the
 
 The `valueList` member is how NGSI-LD writes a `ListProperty` (ETSI GS CIM 009 v1.9.1, clause 4.5.21). The `UV Index (hourly maximum)` record names only the first vocabulary, so its list has one item.
 
-One quirk of the source shows in the data. Every record writes its version as text except `UmkehrN14_2-0`, which writes the number `2.0`. A JSON number has no trailing zero, so the `string` transformation reads it as `2`, and that entity's `version` is `"2"` where the others read `"1.0"`.
+One quirk of the source shows in the data. Every record writes its version as text except `UmkehrN14_2-0`, which writes the number `2.0`. A JSON number has no trailing zero, so `as: "string"` reads it as `2`, and that entity's `version` is `"2"` where the others read `"1.0"`. The mapping keeps `as: "string"` on `version` for that reason: without it, the number would be written as a number.

@@ -4,7 +4,7 @@ Earlier examples either used `context: none` or targeted a published Smart Data 
 
 ## Get the data
 
-The [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) exposes confirmed exoplanets through a Table Access Protocol service. It accepts an SQL-like query and streams CSV, so this example needs only `curl`, not an API key or client. The query returns one row per planet and includes the host-star columns needed by the synthetic star mapping:
+The [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) exposes confirmed exoplanets through a Table Access Protocol service. It accepts an SQL-like query and streams CSV, so this example needs only `curl`, not an API key or client. The query returns one row per planet and includes the host-star columns needed by the `star` entity:
 
 ```bash
 curl -sS --fail --retry 3 --retry-delay 5 --retry-all-errors -G "https://exoplanetarchive.ipac.caltech.edu/TAP/sync" \
@@ -19,7 +19,7 @@ The archive changes over time, so the download contains the current number of ro
 
 The Smart Data Models catalog covers domains such as smart cities, energy, water, and agriculture, but not astronomy. There is no published `ExoPlanet` model to validate against, and `context: default` cannot resolve a context for it. This example supplies both the model name and its context locally.
 
-A model does not have to come from the catalog. `dataModel` supplies its name, the mapping defines its attributes, and `@context` gives those local names globally meaningful terms. A custom model works like any other model in the mapping.
+A model does not have to come from the catalog. `type` supplies its name, the mapping defines its attributes, and `@context` gives those local names globally meaningful terms. A custom model works like any other model in the mapping.
 
 ## The record shape
 
@@ -59,45 +59,36 @@ Cassiopeia reads the file and inlines its `@context` value into every emitted en
 
 ## Write the mapping
 
-The complete mapping is in [planet.json5](planet.json5). It uses the bare model name `ExoPlanet`, reads one column for each attribute, and types the copied values. Three details are useful to examine: blank cells, the host star created alongside each planet, and unit handling.
+The complete mapping is in [planet.json5](planet.json5). It declares the model name with `type: "ExoPlanet"`, reads one column for each attribute, and reads the copied values: the CSV ingestor infers a cell's type from its spelling ([Value inference](https://vela-tools.github.io/cassiopeia/docs/guides/source-formats#value-inference)), so an attribute the model wants as a number or an integer names that reading with `as`. Three details are useful to examine: blank cells, the host star created alongside each planet, and unit handling.
 
-The empty cells need **no guard**. A blank column resolves to null, and a numeric transformation drops the resulting attribute, so the entity is written without that field. This differs from the [parking example](../05-geojson-attribute-guards/example.md#drop-an-attribute-when-the-source-is-invalid), where a guard rejects the real value `-1` because the model disallows it. Here only absence needs handling. In particular, `eccentricity` can legitimately be `0`; a truthiness test such as `{% if pl_orbeccen %}` would treat that value as false and discard circular orbits. Leaving it unguarded preserves zero while still dropping blanks.
+The empty cells need **no guard**. A blank CSV cell is read as missing, so the attribute that reads it has no value and the entity is written without that field. This differs from the [parking example](../05-geojson-attribute-guards/example.md#drop-an-attribute-when-the-source-is-invalid), where a guard rejects the real value `-1` because the model disallows it. Here only absence needs handling. In particular, `eccentricity` can legitimately be `0`; a truthiness test such as `{% if pl_orbeccen %}` would treat that value as false and discard circular orbits. Leaving it unguarded preserves zero while still dropping blanks:
+
+```json5
+eccentricity: { value: "{{ pl_orbeccen }}", as: "number", unitCode: "C62" },
+```
 
 ## The synthetic host star
 
-The `hostStar` attribute does two things. It is a **relationship** to `urn:ngsi-ld:Star:<hostname>`, and its **`syntheticEntity`** creates that star during the same run from the stellar columns already present in the row:
+The host star is described by the same row as its planet, so the mapping declares it as a second entity template, `star`, beside `exoPlanet`. The planet's `hostStar` attribute is a **relationship** that reads `{{ ids.star }}`, the identifier the record gives the `star` entity, so the link names the star without repeating its `id` ([Link the entities of a record](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#link-the-entities-of-a-record)):
 
 ```json5
-hostStar: {
-    source: "{{ hostname }}",
-    type: "Relationship",
-    target: {
-        entity: "Star",
-    },
-    syntheticEntity: {
-        dataModel: "Star",
-        identity: {
-            entityName: "{{ hostname }}",
-        },
-        attributes: {
-            stellarTemperature: {
-                source: "{{ st_teff }}",
-                type: "Property",
-                transformation: "float",
-                properties: {
-                    unitCode: {
-                        source: "KEL",
-                    },
-                },
-            },
-            // ... stellarRadius, stellarMass, spectralType, numberOfPlanets,
-            //     distance, rightAscension, declination
-        },
-    },
+exoPlanet: {
+    id: "urn:ngsi-ld:ExoPlanet:{{ pl_name | ascii_id }}",
+    type: "ExoPlanet",
+    hostStar: { type: "Relationship", object: "{{ ids.star }}", objectType: "Star" },
+    // ...
+},
+star: {
+    id: "urn:ngsi-ld:Star:{{ hostname | ascii_id }}",
+    type: "Star",
+    // UN/CEFACT Common Code for kelvin.
+    stellarTemperature: { value: "{{ st_teff }}", as: "number", unitCode: "KEL" },
+    // ... stellarRadius, stellarMass, spectralType, numberOfPlanets,
+    //     distance, rightAscension, declination
 },
 ```
 
-The input produces two entity types: the planet keeps its `hostStar` link, and the star is emitted separately. Cassiopeia applies the same URN cleaner to the planet ID, star ID, and relationship target. `Kepler-1513 b` becomes `urn:ngsi-ld:ExoPlanet:Kepler-1513b`; `HD 330075` becomes `urn:ngsi-ld:Star:HD330075` everywhere. The link and target therefore match. A star with several planets appears on several rows, but the identical same-URN star fragments merge into one entity, as in the [synthetic-entities example](../13-json-synthetic-entities/example.md).
+Both entity templates read the same row, so the input produces two entity types: the planet keeps its `hostStar` link, and the star is emitted separately. Both `id` templates clean the name with `ascii_id`, which keeps only URN-safe characters ([Identifier segments](https://vela-tools.github.io/cassiopeia/docs/guides/templates#identifier-segments)): `Kepler-1513 b` becomes `urn:ngsi-ld:ExoPlanet:Kepler-1513b`, and `HD 330075` becomes `urn:ngsi-ld:Star:HD330075`. The link needs no matching on top of that, because `ids.star` is the very identifier the `star` template rendered. A star with several planets appears on several rows, and the records that render the same star `id` merge into one entity, as in the [synthetic-entities example](../13-json-synthetic-entities/example.md).
 
 The distance and sky coordinates describe the star, not the planet, so they belong on `Star`. The planet mapping keeps only planet-specific values.
 
@@ -106,16 +97,7 @@ The distance and sky coordinates describe the star, not the planet, so they belo
 The weather examples could give every reading a UN/CEFACT Common Code because their units are standard units such as degrees Celsius, metres, and hectopascals. Exoplanet data is less uniform. The orbital period uses days (`DAY`), both temperatures use kelvin (`KEL`), the sky coordinates use degrees (`DD`), and distance uses parsecs (`C63`):
 
 ```json5
-distance: {
-    source: "{{ sy_dist }}",
-    type: "Property",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "C63",
-        },
-    },
-},
+distance: { value: "{{ sy_dist }}", as: "number", unitCode: "C63" },
 ```
 
 The archive also uses Earth radii, Earth masses, solar radii, and solar masses. The UN/CEFACT list has no codes for those units, so the raw `radius`, `mass`, `stellarRadius`, and `stellarMass` attributes leave `unitCode` out. Their custom terms define the meaning and unit. Inventing a code would be misleading.
@@ -124,18 +106,12 @@ An uncoded value can still be **converted** to a coded unit. Multiplying Earth r
 
 ```json5
 radiusMeters: {
-    source: "{% if pl_rade %}{{ pl_rade | float * 6371000 }}{% endif %}",
-    type: "Property",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "MTR",
-        },
-    },
+    value: "{% if pl_rade %}{{ pl_rade | float * 6371000 }}{% endif %}",
+    unitCode: "MTR",
 },
 ```
 
-The mass constant is Earth's mass, `5.972 * 10 ** 24` kg. The template number lexer does not accept exponent notation, so the `**` operator builds the `10^24` factor. The converted fields need a `{% if pl_rade %}` presence guard because the multiplication happens in the template and `float` would reject an empty cell. A radius or mass cannot be zero here, so this truthiness check is safe; that was not true for `eccentricity`.
+The mass constant is Earth's mass, `5.972 * 10 ** 24` kg. The template number lexer does not accept exponent notation, so the `**` operator builds the `10^24` factor. The converted fields need a `{% if pl_rade %}` presence guard because the multiplication happens in the template and `float` would reject an empty cell. The arithmetic result is already a number, so these attributes need no `as`. A radius or mass cannot be zero here, so this truthiness check is safe; that was not true for `eccentricity`.
 
 Finally, `eccentricity` is a dimensionless ratio. It still gets `C62`, the UN/CEFACT code for "one", to make that fact explicit.
 

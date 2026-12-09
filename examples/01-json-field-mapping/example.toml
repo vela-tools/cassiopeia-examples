@@ -1,7 +1,7 @@
 [example]
 title = "Mapping JSON fields into entities"
 label = "JSON field mapping"
-summary = "Map a JSON array to ChemicalElement entities and type one copied field as a number."
+summary = "Map a JSON array to ChemicalElement entities and keep each copied field in its JSON type."
 formats = ["json"]
 models = ["ChemicalElement"]
 

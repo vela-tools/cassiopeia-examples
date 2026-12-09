@@ -6,7 +6,7 @@ An NGSI-LD attribute normally has one value, but different forecast models can p
 
 With more than one instance, the attribute is serialized as a JSON array instead of a single object. Each instance carries a `datasetId` URI. At most one instance may omit `datasetId`; that is the _default instance_. A consumer can request one model's view, such as ECMWF or GFS, without the model values colliding.
 
-The specification requires each `datasetId` to be a valid URI. Cassiopeia requires a URN and applies no extra structure beyond RFC 8141. This example names each forecast source with `urn:ngsi-ld:dataset:model:<model>`.
+The specification requires each `datasetId` to be a valid URI. Cassiopeia reads it as a URI template: a URI is kept as written, and one whose scheme is `urn` must also be a valid URN under RFC 8141 ([URI templates](https://vela-tools.github.io/cassiopeia/docs/guides/templates#uri-templates)). This example names each forecast source with `urn:ngsi-ld:dataset:model:<model>`.
 
 ## The data: three models, one place, ten days
 
@@ -28,51 +28,32 @@ The result is a ten-element array. Each element contains the date, place, coordi
 
 ## The mapping
 
-The `instances` block contains the main pattern. The attribute declares its type, transformation, and shared properties once. `instances` then supplies one entry per model, each with its own source column and `datasetId`:
+A multi-attribute is declared as an array of complete declarations, the way the normalized representation writes it ([Carry several instances under one name](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#carry-several-instances-under-one-name)). The array holds one entry per model, each with its own source column and `datasetId`:
 
 ```json5
-temperatureMax: {
-    type: "Property",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "CEL",
-        },
-        observedAt: {
-            source: "{{ time }}",
-            transformation: "datetime",
-        },
+temperatureMax: [
+    {
+        value: "{{ temperature_2m_max_ecmwf_ifs025 }}",
+        unitCode: "CEL",
+        observedAt: "{{ time }}",
+        datasetId: "urn:ngsi-ld:dataset:model:ecmwf-ifs025",
     },
-    instances: [
-        {
-            source: "{{ temperature_2m_max_ecmwf_ifs025 }}",
-            properties: {
-                datasetId: {
-                    source: "urn:ngsi-ld:dataset:model:ecmwf-ifs025",
-                },
-            },
-        },
-        {
-            source: "{{ temperature_2m_max_gfs_global }}",
-            properties: {
-                datasetId: {
-                    source: "urn:ngsi-ld:dataset:model:gfs-global",
-                },
-            },
-        },
-        {
-            source: "{{ temperature_2m_max_icon_eu }}",
-            properties: {
-                datasetId: {
-                    source: "urn:ngsi-ld:dataset:model:icon-eu",
-                },
-            },
-        },
-    ],
-},
+    {
+        value: "{{ temperature_2m_max_gfs_global }}",
+        unitCode: "CEL",
+        observedAt: "{{ time }}",
+        datasetId: "urn:ngsi-ld:dataset:model:gfs-global",
+    },
+    {
+        value: "{{ temperature_2m_max_icon_eu }}",
+        unitCode: "CEL",
+        observedAt: "{{ time }}",
+        datasetId: "urn:ngsi-ld:dataset:model:icon-eu",
+    },
+],
 ```
 
-Attribute-level `properties` apply to every instance, so `unitCode` and `observedAt` appear on all three. Each instance adds its own `source` and `datasetId`, and can override a shared qualifier by restating it. When a model's column is `null`, as with ICON-EU after its forecast horizon, that instance resolves to nothing and is dropped.
+Every element is a full declaration, so each instance restates its `unitCode` and `observedAt`. The forecast values are JSON numbers, which an attribute keeps as they are, so no `as` is needed, and `observedAt` reads the day as a date and time without a `valueType`. When a model's column is `null`, as with ICON-EU after its forecast horizon, that instance resolves to nothing and is dropped.
 
 The other forecast variables use the same pattern: `temperatureMin`, `feelsLikeTemperature*`, `precipitation`, `windSpeed`, `windGust`, `windDirection`, `relativeHumidity`, `atmosphericPressure`, and `cloudCover`. Their unit codes are `CEL`, `MMT`, `KMH`, `DD`, `A97`, and `P1`. Shortwave radiation is reported in MJ/m2, which has no Common Code, so it has no `unitCode`. `location` remains a single-instance `GeoProperty` because the place is shared by all models.
 

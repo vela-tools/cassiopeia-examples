@@ -75,10 +75,7 @@ All five inputs deliver into one output with `atomicity: "atomic"`, so a cycle i
 ## The air quality sensors
 
 ```json5
-location: {
-    type: "GeoProperty",
-    source: "{{ readings['PM2.5'].featureOfInterest.feature }}",
-},
+location: { type: "GeoProperty", value: "{{ readings['PM2.5'].featureOfInterest.feature }}" },
 ```
 
 The input sets `featuresOfInterest: true`, so each reading carries the FeatureOfInterest of its Observation: the place where it was taken (OGC 18-088, section 8.2.8). For a fixed sensor that is the sensor's own point, and the record's `location` would give the same point if the server's Locations were right. Of the 101 sensors selected as Taipei, 19 serve their Location with latitude and longitude swapped: `[22.673094, 120.488045]` is a point in southern Taiwan written the wrong way round. None of those 19 reported in the hour before this was written, so an incremental read gave them no records. The FeatureOfInterest of every reading that did arrive was correct. `featuresOfInterest` is meant for a Thing that moves, such as a sensor on a bus, because it places each reading where it was taken. `location` here has no `observedAt`, so series output keeps it once, from the sensor's first reading of the cycle.
@@ -91,21 +88,13 @@ Each Datastream's Sensor is served too, as `readings['PM2.5'].sensor`. Its `name
 
 ```json5
 temperature: {
-    source: "{% if readings.AirTemperature %}{% if readings.AirTemperature.result > -90 %}{{ readings.AirTemperature.result }}{% endif %}{% endif %}",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "CEL",
-        },
-        observedAt: {
-            source: "{{ readings.AirTemperature.time }}",
-            transformation: "datetime",
-        },
-    },
+    value: "{% if readings.AirTemperature %}{% if readings.AirTemperature.result > -90 %}{{ readings.AirTemperature.result }}{% endif %}{% endif %}",
+    observedAt: "{{ readings.AirTemperature.time }}",
+    unitCode: "CEL",
 },
 ```
 
-The weather service marks a missing value with `-99`, and a missing precipitation with `-990`, instead of leaving the Observation out. In a single hour, eight of the 19 stations served `-99` as their gust speed, six as their air pressure, and one served `-990.0` as its precipitation. Written as they are, these would become readings. The models set a minimum of 0 on pressure, speed and precipitation, so validation would fail and stop the run. Each guard drops such a value: a temperature below -90, or anything else below 0. The outer `if` leaves the attribute out of a record of another property, since a comparison fails on a missing field. `relativeHumidity` is divided by 100, from percent to the fraction the model takes. `weatherType` keeps the `Weather` reading's text, such as `陰` (overcast).
+The weather service marks a missing value with `-99`, and a missing precipitation with `-990`, instead of leaving the Observation out. In a single hour, eight of the 19 stations served `-99` as their gust speed, six as their air pressure, and one served `-990.0` as its precipitation. Written as they are, these would become readings. The models set a minimum of 0 on pressure, speed and precipitation, so validation would fail and stop the run. Each guard drops such a value: a temperature below -90, or anything else below 0. The outer `if` leaves the attribute out of a record of another property, since a comparison fails on a missing field. `relativeHumidity` is divided by 100, from percent to the fraction the model takes. The guarded values are JSON numbers, which the templates keep as they are, so no attribute needs an `as`. `weatherType` keeps the `Weather` reading's text, such as `陰` (overcast).
 
 Rain gauges are separate Things from the weather stations, so they become separate entities: `WeatherObserved` with only `precipitation`, from `Past10Min`. Each gauge serves nine accumulation windows, from `Now` and `Past10Min` up to `Past3days`. The ten-minute window matches the gauges' cadence, so each reading is the rain of its own ten minutes and no rain is counted twice.
 
@@ -113,17 +102,9 @@ Rain gauges are separate Things from the weather stations, so they become separa
 
 ```json5
 waterLevel: {
-    source: "{% set level = readings['水位'].result - readings['水位'].datastream.description | split(pat='Datastream_Base_Elev=') | last | float %}{% if level >= 0 %}{{ level | round(precision=3) }}{% endif %}",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "MTR",
-        },
-        observedAt: {
-            source: "{{ readings['水位'].time }}",
-            transformation: "datetime",
-        },
-    },
+    value: "{% set level = readings['水位'].result - readings['水位'].datastream.description | split(pat='Datastream_Base_Elev=') | last | float %}{% if level >= 0 %}{{ level | round(precision=3) }}{% endif %}",
+    observedAt: "{{ readings['水位'].time }}",
+    unitCode: "MTR",
 },
 ```
 

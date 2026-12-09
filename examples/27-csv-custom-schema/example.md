@@ -31,16 +31,10 @@ The counts change as the archive changes, currently around 6,354 planets and 4,7
 The distance and sky coordinates describe the star, not the planet, so they belong on `Star`. Each `ExoPlanet` keeps its own orbital and physical values and points to its host with a plain `hostStar` relationship:
 
 ```json5
-hostStar: {
-    source: "{{ hostname }}",
-    type: "Relationship",
-    target: {
-        entity: "Star",
-    },
-},
+hostStar: { type: "Relationship", object: "urn:ngsi-ld:Star:{{ hostname | ascii_id }}", objectType: "Star" },
 ```
 
-Unlike [example 20](../20-csv-at-context/example.md#the-synthetic-host-star), which creates the star with a `syntheticEntity`, this run reads stars from their own dataset. The relationship supplies only the target URN; the second input creates the `Star` entity with that ID. Both mappings use `hostname` for the ID, so `HD 330075` becomes `urn:ngsi-ld:Star:HD330075` on both sides. The mappings are in [planet.json5](planet.json5) and [star.json5](star.json5).
+Unlike [example 20](../20-csv-at-context/example.md#the-synthetic-host-star), which builds the star from the planet's own row with a second entity template, this run reads stars from their own dataset. The relationship supplies only the target URN; the second input creates the `Star` entity with that ID. A name holds spaces and punctuation, which a URI template would percent-encode, so both mappings clean `hostname` with the [`ascii_id`](https://vela-tools.github.io/cassiopeia/docs/guides/templates#identifier-segments) filter, and `HD 330075` becomes `urn:ngsi-ld:Star:HD330075` on both sides. The mappings are in [planet.json5](planet.json5) and [star.json5](star.json5).
 
 ## Author the schemas
 
@@ -320,5 +314,5 @@ The per-input `schema` takes precedence for its own type, and the global source 
 
 - [Validation](https://vela-tools.github.io/cassiopeia/docs/guides/validation), the modes, the representation, and the custom-schema entry points in reference form.
 - [Advanced JSON schema validation for normalized output](../28-json-advanced-schema/example.md), a custom schema that constrains the full normalized wrapper, with `unitCode`, `observedAt`, `datasetId`, and the LanguageProperty, VocabProperty, and ListProperty kinds.
-- [A custom model with its own `@context`](../20-csv-at-context/example.md), the same planet model, with a synthetic host star and a local `@context` rather than a schema.
+- [A custom model with its own `@context`](../20-csv-at-context/example.md), the same planet model, with the host star built from the planet rows and a local `@context` rather than a schema.
 - [Data models](https://vela-tools.github.io/cassiopeia/docs/guides/data-models), targeting a Smart Data Model versus an invented one, and what each gives up.

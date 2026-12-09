@@ -28,36 +28,26 @@ Date,Price
 
 ## One identity for the whole series
 
-Every row describes the same entity, so the identity is a constant rather than a source field:
+Every row describes the same entity, so the `id` is a constant rather than a template that reads a source field:
 
 ```json5
-identity: {
-    entityName: "gold",
-},
+id: "urn:ngsi-ld:GoldPriceObserved:gold",
 ```
 
 Every record therefore resolves to the single id `urn:ngsi-ld:GoldPriceObserved:gold`.
 
 ## Mark each record as an observation
 
-A constant identity would normally collapse every row into one value. It is valid here because the rows describe the same entity at different times. Adding `observedAt` to `price` reads the timestamp from `Date` and parses it as a datetime:
+A constant identifier would normally collapse every row into one value. It is valid here because the rows describe the same entity at different times. Adding `observedAt` to `price` reads the timestamp from `Date` as a date and time:
 
 ```json5
 price: {
-    source: "{{ Price }}",
-    type: "Property",
-    transformation: "float",
-    properties: {
-        observedAt: {
-            source: "{{ Date }}",
-            type: "Property",
-            transformation: "datetime",
-        },
-    },
+    value: "{{ Price }}",
+    observedAt: "{{ Date }}",
 },
 ```
 
-With an `observedAt` present, each row is an observation of `urn:ngsi-ld:GoldPriceObserved:gold` at its own time. The `datetime` transformation normalizes the source date to RFC 3339, turning `1833-01-01` into `1833-01-01T00:00:00Z`.
+With an `observedAt` present, each row is an observation of `urn:ngsi-ld:GoldPriceObserved:gold` at its own time. Cassiopeia always reads `observedAt` as a date and time and writes it in UTC as RFC 3339, turning `1833-01-01` into `1833-01-01T00:00:00Z`. The price needs no `as`: the CSV reader has already turned `18.930` into a number.
 
 ## Write the mapping
 
@@ -65,22 +55,16 @@ The full mapping is in [gold.json5](gold.json5). `GoldPriceObserved` is a plain 
 
 ```json5
 {
-    version: "v4",
-    dataModel: "GoldPriceObserved",
-    identity: {
-        entityName: "gold",
-    },
-    attributes: {
-        price: {
-            source: "{{ Price }}",
-            type: "Property",
-            transformation: "float",
-            properties: {
-                observedAt: {
-                    source: "{{ Date }}",
-                    type: "Property",
-                    transformation: "datetime",
-                },
+    version: "v5",
+    entities: {
+        goldPriceObserved: {
+            // All rows describe the same entity. The timestamp on the price keeps observations separate.
+            id: "urn:ngsi-ld:GoldPriceObserved:gold",
+            type: "GoldPriceObserved",
+            price: {
+                value: "{{ Price }}",
+                // This timestamp prevents a new monthly price from overwriting the previous one.
+                observedAt: "{{ Date }}",
             },
         },
     },

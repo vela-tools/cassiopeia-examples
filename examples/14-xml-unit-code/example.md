@@ -47,23 +47,14 @@ The feed prints units as symbols such as `°C`, `hPa`, and `m/s`. NGSI-LD's `uni
 
 ```json5
 temperature: {
-    source: "{{ metData.t }}",
-    type: "Property",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "CEL",
-        },
-        observedAt: {
-            source: "{{ metData.valid_UTC | replace(from='.', to='/') | replace(from=' UTC', to='') }}",
-            type: "Property",
-            transformation: "datetime",
-        },
-    },
+    value: "{{ metData.t }}",
+    as: "number",
+    unitCode: "CEL",
+    observedAt: "{{ metData.valid_UTC | replace(from='.', to='/') | replace(from=' UTC', to='') }}",
 },
 ```
 
-`unitCode` and `observedAt` are declared under `properties`, like other attribute-level properties. NGSI-LD reserves those names, so they are emitted as qualifiers on the value rather than as ordinary nested properties. The codes used here are:
+`unitCode` and `observedAt` are members of the attribute, written next to `value` exactly where the normalized representation puts them (ETSI GS CIM 009 v1.9.1 clause 4.5.2.2). The feed holds `t` as the text `23`, so `as: "number"` reads it as a number. The codes used here are:
 
 | Quantity | Feed symbol | unitCode |
 | --- | --- | --- |
@@ -76,7 +67,14 @@ temperature: {
 
 ## observedAt makes it temporal
 
-The feed's `valid_UTC` value is `21.08.2026 10:00 UTC`, which `datetime` does not read directly. The mapping changes the dots to slashes and removes ` UTC`, producing the supported form `21/08/2026 10:00`, parsed as UTC. That instant becomes the reading's `observedAt`.
+The feed's `valid_UTC` value is `21.08.2026 10:00 UTC`, which a `DateTime` reader does not read directly. The mapping changes the dots to slashes and removes ` UTC`, producing the supported form `21/08/2026 10:00`, parsed as UTC. That instant becomes the reading's `observedAt`, which is always read as a `DateTime`, and it becomes `dateObserved` too, where `valueType: "DateTime"` asks for the same reading:
+
+```json5
+dateObserved: {
+    value: "{{ metData.valid_UTC | replace(from='.', to='/') | replace(from=' UTC', to='') }}",
+    valueType: "DateTime",
+},
+```
 
 An `observedAt` makes the entity temporal. The station ID stays stable, while the timestamp keeps successive readings distinct. The [gold-price example](../07-csv-observed-at/example.md) uses the same approach for a monthly series; here each fetch adds a new observation for the station. The model also requires `dateObserved`, which comes from the same instant.
 
@@ -85,17 +83,10 @@ An `observedAt` makes the entity temporal. The station ID stays stable, while th
 `WeatherObserved` requires `id`, `type`, `dateObserved`, and `location`. The mapping supplies the timestamp and builds a point from the station's longitude and latitude. The model expects `relativeHumidity` as a ratio in `[0, 1]`, while the feed reports a percentage, so the mapping divides it by 100. The result carries `C62`, the UN/CEFACT code for "one":
 
 ```json5
-relativeHumidity: {
-    source: "{{ metData.rh | int / 100 }}",
-    type: "Property",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "C62",
-        },
-    },
-},
+relativeHumidity: { value: "{{ metData.rh | int / 100 }}", unitCode: "C62" },
 ```
+
+The division is one expression, so the attribute keeps the number it gives and needs no `as`.
 
 ## The manifest
 

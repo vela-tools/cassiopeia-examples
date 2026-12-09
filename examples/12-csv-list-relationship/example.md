@@ -31,11 +31,9 @@ In example 11 the attribute was a single relationship to the first code:
 
 ```json5
 hasAircraftModel: {
-    source: "{% if this[8] is string %}{{ this[8] | split(pat=' ') | first }}{% else %}{{ this[8] }}{% endif %}",
     type: "Relationship",
-    target: {
-        entity: "AircraftModel",
-    },
+    object: "{% if this[8] %}urn:ngsi-ld:AircraftModel:{{ this[8] | tokens | first }}{% endif %}",
+    objectType: "AircraftModel",
 },
 ```
 
@@ -43,11 +41,9 @@ Here it is a `ListRelationship` over the whole equipment field:
 
 ```json5
 hasAircraftModel: {
-    source: "{{ this[8] }}",
     type: "ListRelationship",
-    target: {
-        entity: "AircraftModel",
-    },
+    objectList: { each: "{{ this[8] | tokens }}", object: "urn:ngsi-ld:AircraftModel:{{ item }}" },
+    objectType: "AircraftModel",
 },
 ```
 
@@ -55,7 +51,7 @@ hasAircraftModel: {
 
 A `Relationship` points to one entity through `object`. A `ListRelationship` points to several through `objectList`. It is the NGSI-LD type for a one-to-many link held in one attribute (ETSI GS CIM 009 v1.9.1 clause 4.5.22). A route using three aircraft types therefore has three objects in `hasAircraftModel`.
 
-The source needs no `split`; `ListRelationship` reads it as a collection of identifiers. An array contributes one object per element, while a string is split on whitespace or commas. Thus `"744 777"` becomes links to `AircraftModel:744` and `AircraftModel:777`. A lone text code such as `CR2`, or a numeric code such as `320`, produces a one-object list.
+In the `each` form of `objectList`, `each` names the list of items and `object` is a URI template rendered once per item, with the item available as `{{ item }}`. The [`tokens`](https://vela-tools.github.io/cassiopeia/docs/guides/templates#tokens) filter builds the list: it splits the equipment field on whitespace and commas, so `"744 777"` becomes links to `AircraftModel:744` and `AircraftModel:777`. A lone text code such as `CR2`, or a numeric code such as `320`, which the CSV reader has already read as a number, produces a one-object list. A route with no equipment gives no items, so the relationship is left out and the Flight is still written.
 
 ## The catch: it is off-spec
 

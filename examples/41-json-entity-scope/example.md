@@ -59,7 +59,7 @@ Each member left out, such as `details` or `sensors`, is an object holding one `
 
 A scope is one or more levels separated by slashes, such as `/Madrid/Gardens/ParqueNorte` in the specification's own example. A level starts with a Unicode letter and continues with letters, numbers, or underscores (ETSI GS CIM 009 v1.9.1, clause 4.18). An entity can be in several scopes at once. A query's `scopeQ` selects the entities in one scope, in any of several, in all of several, or anywhere in a subtree.
 
-A scope is not part of an entity's identity. NGSI-LD identifies an entity by its ID alone, and an entity's scopes can change after it is created, so the mapping declares `scope` at its top level, beside `identity`, not inside it.
+A scope is not part of an entity's identity. NGSI-LD identifies an entity by its ID alone, and an entity's scopes can change after it is created, so the mapping declares `scope` in the entity template, beside `id`, and not as an attribute (see [Assign scopes](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#assign-scopes)).
 
 ## One scope per network
 
@@ -131,35 +131,32 @@ The manifest lists the `stations` collection, the same way example 32 listed its
 }
 ```
 
-The complete mapping is in [station.json5](station.json5):
+The complete mapping is in [station.json5](station.json5). `WaterLevelStation` is a custom type, so the entity template names it with `type`, and the attributes follow `id` and `scope`. The JSON already holds text, a boolean, and numbers, so no attribute needs an `as`, and `tidal` keeps its boolean type:
 
 ```json5
 {
-    version: "v4",
-    dataModel: "WaterLevelStation",
-    identity: {
-        entityName: "{{ id }}",
-    },
-    scope: [
-        "{{ ('/' ~ affiliations) | replace(from=',', to=',/') | split(pat=',') }}",
-        "{% if greatlakes %}/GreatLakes{% endif %}",
-    ],
-    attributes: {
-        name: {
-            source: "{{ name }}",
-            transformation: "string",
-        },
-        tidal: {
-            source: "{{ tidal }}",
-            transformation: "boolean",
-        },
-        location: {
-            source: [
-                "{{ lng }}",
-                "{{ lat }}",
+    version: "v5",
+    entities: {
+        waterLevelStation: {
+            id: "urn:ngsi-ld:WaterLevelStation:{{ id }}",
+            type: "WaterLevelStation",
+            scope: [
+                // affiliations names every observing network a station belongs to, separated by commas, as
+                // in "NWLON,NWLORTS". The template puts a slash in front of each name and splits the text, so
+                // its value is a list, and a list read whole gives one scope per item. A scope query always
+                // starts with a slash (ETSI GS CIM 009 v1.9.1 clause 4.19), so every scope here has one.
+                "{{ ('/' ~ affiliations) | replace(from=',', to=',/') | split(pat=',') }}",
+                // greatlakes is a JSON boolean, and true or false is no scope level the data meant. It only
+                // decides whether the station gets the /GreatLakes scope.
+                "{% if greatlakes %}/GreatLakes{% endif %}",
             ],
-            type: "GeoProperty",
-            transformation: "point",
+            name: { value: "{{ name }}" },
+            // A boolean that describes the station belongs in a Property, where it keeps its type.
+            tidal: { value: "{{ tidal }}" },
+            location: {
+                type: "GeoProperty",
+                value: { type: "Point", coordinates: ["{{ lng }}", "{{ lat }}"] },
+            },
         },
     },
 }

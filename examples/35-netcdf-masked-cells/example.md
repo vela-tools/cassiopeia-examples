@@ -52,16 +52,7 @@ The depth axis, `zlev`, holds a single level at 0 metres with `positive = "down"
 Because a land cell never becomes a record, every record the mapping sees has a temperature, and the attribute reads it without a guard:
 
 ```json5
-surfaceTemperature: {
-    source: "{{ sst }}",
-    type: "Property",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "CEL",
-        },
-    },
-},
+surfaceTemperature: { value: "{{ sst }}", unitCode: "CEL" },
 ```
 
 A file with several data variables behaves differently. A cell masked in one variable and valid in another still gets a record, without the masked field, so a template that does arithmetic on that field needs the `is defined` guard the [station example](../34-netcdf-station-time-series/example.md) uses.
@@ -73,9 +64,7 @@ The temperatures are stored as 32-bit floating point numbers. Cassiopeia writes 
 The day is fixed, so the cell alone is the identity. Six geohash characters describe a box about a kilometre across, much finer than the quarter degree grid:
 
 ```json5
-identity: {
-    entityName: "{{ geohash(lat=latitude, lon=longitude, precision=6) }}",
-},
+id: "urn:ngsi-ld:SeaConditions:{{ geohash(lat=latitude, lon=longitude, precision=6) }}",
 ```
 
 ## Run it

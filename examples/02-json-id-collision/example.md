@@ -32,12 +32,10 @@ The fields are the country code, city name, latitude, and longitude. The country
 Every record needs an ID that remains stable for the same real-world city. A bare city name is not enough because names repeat across countries, so the first attempt prefixes the cleaned name with the country code:
 
 ```json5
-identity: {
-    entityName: "{{ country }}-{{ name | clean }}",
-}
+id: "urn:ngsi-ld:City:{{ country }}-{{ name | ascii_id }}",
 ```
 
-For `les Escaldes`, this produces `AD-les Escaldes`. Cassiopeia cleans the name into a URN-safe segment, dropping the space and transliterating accents, then combines it with the `City` model. `São Paulo` in Brazil, for example, becomes `urn:ngsi-ld:City:BR-SaoPaulo`.
+The `ascii_id` filter cleans the name into a plain identifier segment: it drops the space and transliterates accents. For `les Escaldes` this produces `urn:ngsi-ld:City:AD-lesEscaldes`, and `São Paulo` in Brazil becomes `urn:ngsi-ld:City:BR-SaoPaulo`. Without the filter, Cassiopeia would percent-encode the name instead, as in `AD-les%20Escaldes`, which is a valid identifier but harder to read. See [Identifier segments](https://vela-tools.github.io/cassiopeia/docs/guides/templates#identifier-segments).
 
 This identity still collides. Countries often contain several cities with the same name. The United States alone has eight Springfields, six Middletowns, and hundreds of other repeated names. All eight Springfields therefore produce the same ID, `urn:ngsi-ld:City:US-Springfield`.
 
@@ -50,12 +48,10 @@ The records already contain a value that distinguishes same-named cities: their 
 Full coordinates make unwieldy IDs. A [geohash](https://en.wikipedia.org/wiki/Geohash) compresses latitude and longitude into a short string using `0-9` and `b-z`; more characters mean a smaller cell on Earth's surface. The result is deterministic and already URN-safe. Cassiopeia exposes it as the `geohash` template function:
 
 ```json5
-identity: {
-    entityName: "{{ country }}-{{ name | clean }}-{{ geohash(lat=lat, lon=lng) }}",
-}
+id: "urn:ngsi-ld:City:{{ country }}-{{ name | ascii_id }}-{{ geohash(lat=lat, lon=lng) }}",
 ```
 
-The function receives `lat` and `lon` values from this source's numeric strings, plus an optional `precision`. The default precision of nine characters covers a cell only a few metres across, so each city gets a distinct suffix here. `les Escaldes` becomes `urn:ngsi-ld:City:AD-lesEscaldes-sp91ffjnu`, and all 34,195 records remain separate. `precision=7` is enough for this dataset; `precision=5` leaves three pairs sharing an ID.
+The function receives `lat` and `lon` values from this source's numeric strings, plus an optional `precision`. The default precision of nine characters covers a cell only a few metres across, so each city gets a distinct suffix here. The geohash is already URN-safe, so it is inserted into the identifier unchanged. `les Escaldes` becomes `urn:ngsi-ld:City:AD-lesEscaldes-sp91ffjnu`, and all 34,195 records remain separate. `precision=7` is enough for this dataset; `precision=5` leaves three pairs sharing an ID.
 
 Because the geohash comes from the coordinates rather than a running counter, the ID stays the same across runs. Re-mapping the same city therefore produces the same entity identity.
 
@@ -65,36 +61,31 @@ The full mapping is in [city.json5](city.json5):
 
 ```json5
 {
-    version: "v4",
-    dataModel: "City",
-    identity: {
-        // Country and name alone collide for same-named cities within a country; the
-        // coordinate-derived geohash suffix keeps each city's id distinct.
-        entityName: "{{ country }}-{{ name | clean }}-{{ geohash(lat=lat, lon=lng) }}",
-    },
-    attributes: {
-        name: {
-            source: "{{ name }}",
-        },
-        country: {
-            source: "{{ country }}",
-        },
-        location: {
-            type: "GeoProperty",
-            // GeoJSON coordinates are ordered longitude, then latitude.
-            source: [
-                "{{ lng }}",
-                "{{ lat }}",
-            ],
-            transformation: "point",
+    version: "v5",
+    entities: {
+        city: {
+            // Country and name alone collide for same-named cities within a country; the
+            // coordinate-derived geohash suffix keeps each city's id distinct. `ascii_id` cleans
+            // the name into a plain segment (`les Escaldes` becomes `lesEscaldes`); without it,
+            // the space would be percent-encoded instead (`les%20Escaldes`).
+            id: "urn:ngsi-ld:City:{{ country }}-{{ name | ascii_id }}-{{ geohash(lat=lat, lon=lng) }}",
+            type: "City",
+            name: { value: "{{ name }}" },
+            country: { value: "{{ country }}" },
+            location: {
+                type: "GeoProperty",
+                // GeoJSON coordinates are ordered longitude, then latitude. The source stores them
+                // as text, and a coordinate template that gives text is read as a number.
+                value: { type: "Point", coordinates: ["{{ lng }}", "{{ lat }}"] },
+            },
         },
     },
 }
 ```
 
-`name` and `country` have a source but no explicit type or transformation, so they become text `Property` attributes.
+`name` and `country` copy their fields into `Property` attributes, the default attribute type.
 
-`location` is a `GeoProperty`. GeoJSON orders point coordinates as `[longitude, latitude]`, so the source array supplies `lng` first and `lat` second. The `point` transformation creates the GeoJSON `Point` and parses both strings as numbers.
+`location` is a `GeoProperty`. GeoJSON orders point coordinates as `[longitude, latitude]`, so the `coordinates` array lists `lng` first and `lat` second. Its `value` is the GeoJSON `Point` written out, with a template at each coordinate. GeoJSON positions are numbers (RFC 7946 clause 3.1.1), so Cassiopeia reads each coordinate string as the number it spells. See [GeoProperty](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#geoproperty).
 
 ## Run it
 

@@ -8,7 +8,7 @@ Like examples 24 and 26, this example uses a **custom** data model. See the [dat
 
 - The `JsonProperty` type and its `json` member.
 - When a variable or opaque object should stay whole instead of becoming a set of attributes.
-- How a bare reference to a nested object resolves to that object, so `transformation: "object"` can carry it through unchanged.
+- How a bare reference to a nested object resolves to that object, so a `JsonProperty` can carry it through unchanged.
 - How to pass a GeoJSON feature's polygon through as a `GeoProperty`, as in the [parking example](../03-geojson-smart-data-model/example.md).
 
 ## Get the data
@@ -107,85 +107,50 @@ Each feature is one alert. Cassiopeia's GeoJSON ingestor exposes it as a record 
 
 A `JsonProperty` carries an arbitrary JSON value unchanged (ETSI GS CIM 009 v1.9.1 clause 4.5.24). It serializes with `json` where a `Property` would have `value`. Use it for a JSON document, variable object, heterogeneous array, or other fragment that the entity does not need to interpret. Splitting such a value into attributes would either break when its shape changes or invent structure that is not in the source.
 
-The mapping sets `type: "JsonProperty"` and reads the object with `transformation: "object"`:
+The mapping sets `type: "JsonProperty"` and names the object in `json`, the member that holds a `JsonProperty`'s payload:
 
 ```json5
-rawParameters: {
-    source: "{{ properties.parameters }}",
-    type: "JsonProperty",
-    transformation: "object",
-},
+rawParameters: { type: "JsonProperty", json: "{{ properties.parameters }}" },
 ```
 
-`{{ properties.parameters }}` follows a path into the record and resolves to the actual object, not a stringified copy. `transformation: "object"` preserves the object, and `JsonProperty` stores it unchanged under `json`. Its inner keys are neither inspected nor renamed.
+`{{ properties.parameters }}` follows a path into the record and resolves to the actual object, not a stringified copy. A `JsonProperty` keeps a structured value as it is, and decodes text that holds JSON, so the object is stored unchanged under `json`. Its inner keys are neither inspected nor renamed.
 
 ## Write the mapping
 
-The complete mapping is in [alert.json5](alert.json5). Scalar alert fields become ordinary Properties, the two timestamps use `datetime`, the feature polygon passes through as a `GeoProperty`, and `parameters` becomes the `JsonProperty`:
+The complete mapping is in [alert.json5](alert.json5). Scalar alert fields become ordinary Properties, the two timestamps are read as `DateTime` values, the feature polygon passes through as a `GeoProperty`, and `parameters` becomes the `JsonProperty`:
 
 ```json5
 {
-    version: "v4",
-    dataModel: "WeatherAlert",
-    identity: {
-        entityName: "{{ properties.id }}",
-    },
-    attributes: {
-        event: {
-            source: "{{ properties.event }}",
-            type: "Property",
-            transformation: "string",
-        },
-        severity: {
-            source: "{{ properties.severity }}",
-            type: "Property",
-            transformation: "string",
-        },
-        certainty: {
-            source: "{{ properties.certainty }}",
-            type: "Property",
-            transformation: "string",
-        },
-        urgency: {
-            source: "{{ properties.urgency }}",
-            type: "Property",
-            transformation: "string",
-        },
-        headline: {
-            source: "{{ properties.headline }}",
-            type: "Property",
-            transformation: "string",
-        },
-        areaDescription: {
-            source: "{{ properties.areaDesc }}",
-            type: "Property",
-            transformation: "string",
-        },
-        effective: {
-            source: "{{ properties.effective }}",
-            type: "Property",
-            transformation: "datetime",
-        },
-        expires: {
-            source: "{{ properties.expires }}",
-            type: "Property",
-            transformation: "datetime",
-        },
-        location: {
-            source: "{{ geometry }}",
-            type: "GeoProperty",
-            transformation: "geometry",
-        },
-        rawParameters: {
-            source: "{{ properties.parameters }}",
-            type: "JsonProperty",
-            transformation: "object",
+    version: "v5",
+    entities: {
+        weatherAlert: {
+            // The alert's own CAP identifier is stable across fetches, so it is the identity. Its
+            // "urn:oid:..." separators are characters a URN path allows, so the identifier keeps them.
+            id: "urn:ngsi-ld:WeatherAlert:{{ properties.id }}",
+            type: "WeatherAlert",
+            event: { value: "{{ properties.event }}" },
+            severity: { value: "{{ properties.severity }}" },
+            certainty: { value: "{{ properties.certainty }}" },
+            urgency: { value: "{{ properties.urgency }}" },
+            headline: { value: "{{ properties.headline }}" },
+            areaDescription: { value: "{{ properties.areaDesc }}" },
+            effective: { value: "{{ properties.effective }}", valueType: "DateTime" },
+            expires: { value: "{{ properties.expires }}", valueType: "DateTime" },
+            // The feature's polygon, passed straight through as the location. An alert that references
+            // forecast zones instead of a polygon has a null geometry, so this attribute is simply left
+            // out for those records.
+            location: { type: "GeoProperty", value: "{{ geometry }}" },
+            // The CAP "parameters" object is open-ended: its keys depend on the event type (a thunderstorm
+            // alert carries maxWindGust and maxHailSize, a flood alert carries different keys entirely).
+            // A JsonProperty keeps the whole object verbatim (ETSI GS CIM 009 v1.9.1 clause 4.5.24) rather
+            // than forcing a fixed set of attributes onto a shape that varies row to row.
+            rawParameters: { type: "JsonProperty", json: "{{ properties.parameters }}" },
         },
     },
 }
 ```
 
-The identity is the alert's CAP identifier, `properties.id`, a `urn:oid:` string that the URN cleaner turns into a safe tail. `location` reads the feature `geometry` with `transformation: "geometry"`. Alerts that reference forecast zones instead of a polygon have null geometry, so only `location` is omitted for those records.
+The `id` is the alert's CAP identifier, `properties.id`, a `urn:oid:` string. Its dots and colons are characters a URN allows, so the template inserts it unchanged (ETSI GS CIM 009 v1.9.1 clause 4.5.1). `location` reads the feature `geometry` as a geometry. Alerts that reference forecast zones instead of a polygon have null geometry, so only `location` is omitted for those records.
 
 ## Run it
 
@@ -229,7 +194,7 @@ A thunderstorm-driven Special Weather Statement with its `parameters` intact und
 
 ```json
 {
-    "id": "urn:ngsi-ld:WeatherAlert:urnoid24901840085e4c31af918b2713b69d590cdf8fac54100ce410011",
+    "id": "urn:ngsi-ld:WeatherAlert:urn:oid:2.49.0.1.840.0.85e4c31af918b2713b69d590cdf8fac54100ce41.001.1",
     "type": "WeatherAlert",
     "event": {
         "type": "Property",
@@ -335,4 +300,4 @@ The polygon's positions are the source's, in reverse order. The alert feed winds
 
 ## When a JsonProperty, and when not
 
-Use a `JsonProperty` when a value varies between records or is an opaque document that the consumer will parse. Prefer real attributes, a nested `Property` with [`mappings`](../03-geojson-smart-data-model/example.md), or top-level attributes when the structure is stable and should be queryable or validated. The inner keys of a `JsonProperty` are invisible to NGSI-LD queries and schemas. The [attribute-type reference](https://vela-tools.github.io/cassiopeia/docs/reference/ngsi-ld/attribute-types#jsonproperty) explains the distinction.
+Use a `JsonProperty` when a value varies between records or is an opaque document that the consumer will parse. Prefer real attributes, a `Property` whose `value` is a structured object, as in the [GeoJSON Smart Data Model example](../03-geojson-smart-data-model/example.md), or top-level attributes when the structure is stable and should be queryable or validated. The inner keys of a `JsonProperty` are invisible to NGSI-LD queries and schemas. The [attribute-type reference](https://vela-tools.github.io/cassiopeia/docs/reference/ngsi-ld/attribute-types#jsonproperty) explains the distinction.

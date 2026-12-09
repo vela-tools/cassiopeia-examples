@@ -142,42 +142,46 @@ The encoding is the one thing detection gets wrong on the downloaded copy. Windo
 
 ## Mapping the two tables
 
-The Brussels export has 48 rows for each station, so the identity is the station code and not anything about the row:
+All three mappings name the entity's type through `dataModel: "dataModel.Environment/AirQualityObserved"`. The model names the type `AirQualityObserved`, and it also selects the schema the entities are checked against and the `@context` they are written with (see [Bind a Smart Data Model](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#bind-a-smart-data-model)).
+
+The Brussels export has 48 rows for each station, so the `id` is built from the station code and not anything about the row:
 
 ```json5
-identity: {
-    entityName: "brussels-{{ ab_eoi_code }}",
-},
+id: "urn:ngsi-ld:AirQualityObserved:brussels-{{ ab_eoi_code }}",
 ```
 
-Every hour of one station resolves to the same entity. The `observedAt` on `no2` ranks those records, and the latest is kept. `geo_point` is latitude first, and GeoJSON puts longitude first (RFC 7946, section 3.1.1), so the mapping splits the pair and swaps it:
+Every hour of one station resolves to the same entity. The `observedAt` on `no2` ranks those records, and the latest is kept. `geo_point` is latitude first, and GeoJSON puts longitude first (RFC 7946, section 3.1.1), so the mapping builds the point from the two halves of the pair, the last one first:
 
 ```json5
 location: {
     type: "GeoProperty",
-    source: "{% set p = geo_point | split(pat=', ') %}{\"type\": \"Point\", \"coordinates\": [{{ p[1] }}, {{ p[0] }}]}",
+    value: {
+        type: "Point",
+        coordinates: ["{{ geo_point | split(pat=', ') | last }}", "{{ geo_point | split(pat=', ') | first }}"],
+    },
 },
 ```
 
-The Vienna table writes its times as `11.11.2026, 12:00`, in Vienna local time whatever the `MESZ` label says, and writes midnight as `24:00` of the day before. The mapping rebuilds such a time as `2026-11-11T12:00:00[Europe/Vienna]`, and the `datetime` transformation converts it to UTC with the zone's daylight saving rules:
+Each half is text, and a GeoProperty reads a coordinate that is text as the number it spells (see [GeoProperty](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#geoproperty)).
+
+The Vienna table writes its times as `11.11.2026, 12:00`, in Vienna local time whatever the `MESZ` label says, and writes midnight as `24:00` of the day before. The mapping rebuilds such a time as `2026-11-11T12:00:00[Europe/Vienna]`, and the `DateTime` `valueType` converts it to UTC with the zone's daylight saving rules (see [Read dates and times](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#read-dates-and-times)):
 
 ```json5
 dateObserved: {
-    source: "{% set p = this['Zeit-NO2 MESZ'] | split(pat=', ') %}{% set d = p[0] | split(pat='.') %}{% if p[1] == '24:00' %}{{ (d[2] ~ '-' ~ d[1] ~ '-' ~ d[0] ~ 'T00:00:00Z') | date_subtract_seconds(seconds=-86400, format='%Y-%m-%dT%H:%M:%S') }}{% else %}{{ d[2] }}-{{ d[1] }}-{{ d[0] }}T{{ p[1] }}:00{% endif %}[Europe/Vienna]",
-    transformation: "datetime",
+    value: "{% set p = this['Zeit-NO2 MESZ'] | split(pat=', ') %}{% set d = p[0] | split(pat='.') %}{% if p[1] == '24:00' %}{{ (d[2] ~ '-' ~ d[1] ~ '-' ~ d[0] ~ 'T00:00:00Z') | date_subtract_seconds(seconds=-86400, format='%Y-%m-%dT%H:%M:%S') }}{% else %}{{ d[2] }}-{{ d[1] }}-{{ d[0] }}T{{ p[1] }}:00{% endif %}[Europe/Vienna]",
+    valueType: "DateTime",
 },
 ```
 
 The reading itself is a field name with spaces in it, read with bracket notation. A station that does not measure NO2 holds `NE`, which the dialect has already turned into a missing value, so the attribute is left out of that station's entity:
 
 ```json5
-no2: {
-    source: "{% set v = this['NO2 HMW µg/m³'] %}{% if v is number and v >= 0 %}{{ v }}{% endif %}",
-    transformation: "float",
-},
+value: "{% set v = this['NO2 HMW µg/m³'] %}{% if v is number and v >= 0 %}{{ v }}{% endif %}",
 ```
 
-The station layer has a mapping of its own, [vienna-station.json5](vienna-station.json5). Its identity is `vienna-{{ properties.NAME_KURZ }}`, the same identifier the table's mapping builds from the code in its first column, so the location and name of a station merge into the same entity as its reading.
+That is the `value` of `no2`. The CSV reader has already turned a cell like `15,09` into a number, and a value that is one expression keeps its type, so neither `no2` nor the Brussels `value` needs an `as`.
+
+The station layer has a mapping of its own, [vienna-station.json5](vienna-station.json5). Its `id` is `urn:ngsi-ld:AirQualityObserved:vienna-{{ properties.NAME_KURZ }}`, the same identifier the table's mapping builds from the code in its first column, so the location and name of a station merge into the same entity as its reading.
 
 ## The manifest
 

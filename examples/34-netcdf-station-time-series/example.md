@@ -80,29 +80,13 @@ The mapping reads every field shown. The [station time series guide](https://vel
 `station` is the variable the file marks with `cf_role = "timeseries_id"`, the identifier of each series, so it is the identity:
 
 ```json5
-identity: {
-    entityName: "{{ station }}",
-},
+id: "urn:ngsi-ld:WeatherObserved:{{ station }}",
 ```
 
 All the records of a buoy now share one entity. Each reading carries an `observedAt` read from the record's `time`, so the readings rank by time instead of overwriting one another, and the latest one wins:
 
 ```json5
-temperature: {
-    source: "{{ ATMP }}",
-    type: "Property",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "CEL",
-        },
-        observedAt: {
-            source: "{{ time }}",
-            type: "Property",
-            transformation: "datetime",
-        },
-    },
-},
+temperature: { value: "{{ ATMP }}", observedAt: "{{ time }}", unitCode: "CEL" },
 ```
 
 `dateObserved`, which the model requires, carries the same `observedAt`, so it follows the readings to the last one of the day, at 23:50. The result is each buoy's current state. To keep the whole day as a series instead, add `--temporal-representation series`, as the observedAt example shows.
@@ -115,27 +99,19 @@ ERDDAP serves NDBC's readings in the units `WeatherObserved` expects, so most of
 - **Pressure** is in hectopascals (`A97`).
 - **Air temperature and dew point** are in degrees Celsius (`CEL`), and **wind direction** in degrees from true north (`DD`).
 
+The file stores the wind direction as a float such as `74.0`, so the mapping reads it with `as: "integer"` and writes whole degrees.
+
 The model also takes a relative humidity, as a ratio in `[0, 1]` (`C62`). The buoys report the dew point instead: the temperature to which the air would have to cool for its water vapour to condense. Together with the air temperature, the dew point fixes the relative humidity, and the Magnus formula converts one into the other. With the air temperature `T` and the dew point `Td` in degrees Celsius, the ratio is `exp(17.625 Td / (243.04 + Td) - 17.625 T / (243.04 + T))`, with the coefficients of Alduchov and Eskridge (1996):
 
 ```json5
 relativeHumidity: {
-    source: "{% if ATMP is defined and DEWP is defined %}{% set exponent = 17.625 * DEWP / (243.04 + DEWP) - 17.625 * ATMP / (243.04 + ATMP) %}{{ exponent | exp | round(precision=4) }}{% endif %}",
-    type: "Property",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "C62",
-        },
-        observedAt: {
-            source: "{{ time }}",
-            type: "Property",
-            transformation: "datetime",
-        },
-    },
+    value: "{% if ATMP is defined and DEWP is defined %}{% set exponent = 17.625 * DEWP / (243.04 + DEWP) - 17.625 * ATMP / (243.04 + ATMP) %}{{ exponent | exp | round(precision=4) }}{% endif %}",
+    observedAt: "{{ time }}",
+    unitCode: "C62",
 },
 ```
 
-The `{% if ... is defined %}` guard matters here. A missed reading is absent from the record, and arithmetic on an absent field fails the template. Without the guard, the template fails for 51101, and the run drops the attribute with a warning that names the missing `DEWP`. With it, 51101 gives no humidity and the run stays clean. A plain reference such as `{{ DEWP }}` or `{{ BAR }}` needs no guard: an absent field resolves to nothing, and the attribute is left out of that record.
+The `{% if ... is defined %}` guard matters here. A missed reading is absent from the record, and arithmetic on an absent field fails the template. Without the guard, the template fails for 51101, and the run drops the attribute with a warning that names the missing `DEWP`. With it, 51101 gives no humidity and the run stays clean. A plain reference such as `{{ DEWP }}` or `{{ BAR }}` needs no guard: an absent field resolves to nothing, and the attribute is left out of that record. The computed humidity is already a number, so it needs no `as` either.
 
 ## Run it
 

@@ -46,58 +46,36 @@ cassiopeia sdm download
 Only `route.json5` differs from example 11. The old mapping used separate airport attributes:
 
 ```json5
-departsFromAirport: {
-    source: "{{ this[3] }}",
-    type: "Relationship",
-    target: {
-        entity: "Airport",
-    },
-},
-arrivesToAirport: {
-    source: "{{ this[5] }}",
-    type: "Relationship",
-    target: {
-        entity: "Airport",
-    },
-},
+departsFromAirport: { type: "Relationship", object: "urn:ngsi-ld:Airport:{{ this[3] }}", objectType: "Airport" },
+arrivesToAirport: { type: "Relationship", object: "urn:ngsi-ld:Airport:{{ this[5] }}", objectType: "Airport" },
 ```
 
-The new mapping puts both links in `servesAirport`. Each entry in `instances` reads a different source column and supplies a different dataset identifier:
+The new mapping puts both links in `servesAirport`, declared as an array of two complete relationship declarations. Each reads a different source column and supplies a different dataset identifier:
 
 ```json5
-servesAirport: {
-    type: "Relationship",
-    target: {
-        entity: "Airport",
+servesAirport: [
+    {
+        type: "Relationship",
+        object: "urn:ngsi-ld:Airport:{{ this[3] }}",
+        objectType: "Airport",
+        datasetId: "urn:ngsi-ld:dataset:role:departure",
     },
-    instances: [
-        {
-            source: "{{ this[3] }}",
-            properties: {
-                datasetId: {
-                    source: "urn:ngsi-ld:dataset:role:departure",
-                },
-            },
-        },
-        {
-            source: "{{ this[5] }}",
-            properties: {
-                datasetId: {
-                    source: "urn:ngsi-ld:dataset:role:arrival",
-                },
-            },
-        },
-    ],
-},
+    {
+        type: "Relationship",
+        object: "urn:ngsi-ld:Airport:{{ this[5] }}",
+        objectType: "Airport",
+        datasetId: "urn:ngsi-ld:dataset:role:arrival",
+    },
+],
 ```
 
 `belongsToAirline` and `hasAircraftModel` stay single relationships, so the mapping shows both the single-instance and multi-attribute forms together.
 
-## How `instances` works
+## How the array of instances works
 
-An attribute with `instances` produces one attribute instance for each entry. The entries share the attribute's `type` and `target`, but each one has its own source and qualifiers. Here, both entries target `Airport`; the first reads column 3 and uses the departure dataset ID, while the second reads column 5 and uses the arrival dataset ID.
+An attribute declared as an array produces one attribute instance for each element. Every element declares the same `type`, and each one has its own `object` and its own `datasetId`. Here, both elements link to an `Airport`; the first reads column 3 and uses the departure dataset ID, while the second reads column 5 and uses the arrival dataset ID.
 
-Each airport ID combines with the shared target model to produce an `Airport` URN, as it does for a single Relationship. If one source ID is missing, that instance produces no link and the other instance remains.
+Each airport ID is inserted into the `urn:ngsi-ld:Airport:` prefix to produce an `Airport` URN, as it does for a single Relationship. If one source ID is missing, that instance produces no link and the other instance remains.
 
 The [datasetId example](../21-json-dataset-id/example.md) uses the same mapping pattern for several forecast values under one Property name. Here, the pattern separates two roles of one Relationship.
 

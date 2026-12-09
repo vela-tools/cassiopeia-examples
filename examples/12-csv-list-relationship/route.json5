@@ -1,40 +1,25 @@
 {
-    version: "v4",
-    dataModel: "dataModel.Aeronautics/Flight",
-    identity: {
-        entityName: "{{ this[0] }}-{{ this[2] }}-{{ this[4] }}",
-    },
-    attributes: {
-        belongsToAirline: {
-            source: "{{ this[1] }}",
-            type: "Relationship",
-            target: {
-                entity: "Airline",
-            },
-        },
-        departsFromAirport: {
-            source: "{{ this[3] }}",
-            type: "Relationship",
-            target: {
-                entity: "Airport",
-            },
-        },
-        arrivesToAirport: {
-            source: "{{ this[5] }}",
-            type: "Relationship",
-            target: {
-                entity: "Airport",
-            },
-        },
-        // Every aircraft the route flies, not just the first. A ListRelationship reads the equipment
-        // field as a list of ids, its space-separated codes fan out into one object each, and emits
-        // them under a single `objectList`. This is a newer NGSI-LD attribute type; the Flight model's
-        // `hasAircraftModel` predates it, so this entity does not validate against that schema.
-        hasAircraftModel: {
-            source: "{{ this[8] }}",
-            type: "ListRelationship",
-            target: {
-                entity: "AircraftModel",
+    version: "v5",
+    entities: {
+        flight: {
+            // A route has no id of its own, so its identity is the airline and the two endpoints. Every
+            // such triple in this file is distinct, so each route becomes its own Flight; were a triple
+            // to repeat, those rows would collapse onto one entity.
+            id: "urn:ngsi-ld:Flight:{{ this[0] }}-{{ this[2] }}-{{ this[4] }}",
+            dataModel: "dataModel.Aeronautics/Flight",
+            // Four relationships, each keyed on the id the source row carries.
+            belongsToAirline: { type: "Relationship", object: "urn:ngsi-ld:Airline:{{ this[1] }}", objectType: "Airline" },
+            departsFromAirport: { type: "Relationship", object: "urn:ngsi-ld:Airport:{{ this[3] }}", objectType: "Airport" },
+            arrivesToAirport: { type: "Relationship", object: "urn:ngsi-ld:Airport:{{ this[5] }}", objectType: "Airport" },
+            // Every aircraft the route flies, not just the first. A ListRelationship reads the equipment
+            // field as a list of ids: `tokens` splits its space-separated codes, `each` fans them out into
+            // one object each, and they are emitted under a single `objectList`. This is a newer NGSI-LD
+            // attribute type; the Flight model's `hasAircraftModel` predates it, so this entity does not
+            // validate against that schema.
+            hasAircraftModel: {
+                type: "ListRelationship",
+                objectList: { each: "{{ this[8] | tokens }}", object: "urn:ngsi-ld:AircraftModel:{{ item }}" },
+                objectType: "AircraftModel",
             },
         },
     },

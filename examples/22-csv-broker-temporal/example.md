@@ -52,76 +52,50 @@ AL122005,KATRINA,2005-08-24,06:00,,TD,23.8N,76.2W,30,1007
 Every row describes the same cyclone at another time, so the identity is only the storm ID:
 
 ```json5
-identity: {
-    entityName: "{{ storm_id }}",
-},
+id: "urn:ngsi-ld:TropicalCyclone:{{ storm_id }}",
 ```
 
-Every KATRINA row resolves to `urn:ngsi-ld:TropicalCyclone:AL122005`. As in example 7, a constant identity works here because `observedAt` marks each row as a separate observation.
+Every KATRINA row resolves to `urn:ngsi-ld:TropicalCyclone:AL122005`. As in example 7, a constant `id` works here because `observedAt` marks each row as a separate observation.
 
 ## One timestamp, composed and shared
 
-HURDAT2 splits the instant across two columns. The mapping joins them into one RFC 3339 timestamp and parses it as a datetime:
+HURDAT2 splits the instant across two columns. The mapping joins them into one RFC 3339 timestamp, and `observedAt` reads it as a date and time ([Read dates and times](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#read-dates-and-times)):
 
 ```json5
-observedAt: {
-    source: "{{ date }}T{{ time }}:00Z",
-    type: "Property",
-    transformation: "datetime",
-},
+observedAt: "{{ date }}T{{ time }}:00Z",
 ```
 
-With `date` set to `2005-08-23` and `time` to `18:00`, the mapping produces `2005-08-23T18:00:00Z`. The datetime parser needs the separators added by `awk`; without them the result would be the invalid `20050823T1800:00Z`. Every temporal attribute below uses this same `observedAt`.
+With `date` set to `2005-08-23` and `time` to `18:00`, the mapping produces `2005-08-23T18:00:00Z`. The reader needs the separators added by `awk`; without them the result would be the invalid `20050823T1800:00Z`. Every temporal attribute below uses this same `observedAt`.
 
 ## The attributes
 
 `name` is the only attribute with **no** `observedAt`. A storm's name is static, so the series fold keeps it as one value rather than an array:
 
 ```json5
-name: {
-    source: "{{ name }}",
-    type: "Property",
-    transformation: "string",
-},
+name: { value: "{{ name }}" },
 ```
 
 `maxSustainedWind` carries a UN/CEFACT unit code, `KNT` for knot, alongside its timestamp:
 
 ```json5
 maxSustainedWind: {
-    source: "{{ max_wind }}",
-    type: "Property",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "KNT",
-        },
-        observedAt: {
-            source: "{{ date }}T{{ time }}:00Z",
-            type: "Property",
-            transformation: "datetime",
-        },
-    },
+    value: "{{ max_wind }}",
+    as: "number",
+    unitCode: "KNT",
+    observedAt: "{{ date }}T{{ time }}:00Z",
 },
 ```
+
+The CSV ingestor reads a cell such as `30` as an integer from its spelling ([Value inference](https://vela-tools.github.io/cassiopeia/docs/guides/source-formats#value-inference)), and `as: "number"` names the reading the attribute needs.
 
 `minPressure` (unit code `A97`, hectopascal) has to reject HURDAT2's `-999` missing-value sentinel. A guard drops the whole attribute for those rows rather than emitting `-999` as a pressure:
 
 ```json5
 minPressure: {
-    source: "{% if min_pressure and min_pressure != -999 %}{{ min_pressure }}{% endif %}",
-    type: "Property",
-    transformation: "integer",
-    properties: {
-        unitCode: {
-            source: "A97",
-        },
-        observedAt: {
-            source: "{{ date }}T{{ time }}:00Z",
-            type: "Property",
-            transformation: "datetime",
-        },
-    },
+    value: "{% if min_pressure and min_pressure != -999 %}{{ min_pressure }}{% endif %}",
+    as: "integer",
+    unitCode: "A97",
+    observedAt: "{{ date }}T{{ time }}:00Z",
 },
 ```
 
@@ -129,16 +103,8 @@ minPressure: {
 
 ```json5
 category: {
-    source: "{% if max_wind >= 137 %}Category 5{% elif max_wind >= 113 %}Category 4{% elif max_wind >= 96 %}Category 3{% elif max_wind >= 83 %}Category 2{% elif max_wind >= 64 %}Category 1{% elif max_wind >= 34 %}Tropical Storm{% else %}Tropical Depression{% endif %}",
-    type: "Property",
-    transformation: "string",
-    properties: {
-        observedAt: {
-            source: "{{ date }}T{{ time }}:00Z",
-            type: "Property",
-            transformation: "datetime",
-        },
-    },
+    value: "{% if max_wind >= 137 %}Category 5{% elif max_wind >= 113 %}Category 4{% elif max_wind >= 96 %}Category 3{% elif max_wind >= 83 %}Category 2{% elif max_wind >= 64 %}Category 1{% elif max_wind >= 34 %}Tropical Storm{% else %}Tropical Depression{% endif %}",
+    observedAt: "{{ date }}T{{ time }}:00Z",
 },
 ```
 
@@ -146,23 +112,19 @@ category: {
 
 ```json5
 location: {
-    source: [
-        "{% if 'W' in lon %}-{% endif %}{{ lon | replace(from='W', to='') | replace(from='E', to='') }}",
-        "{% if 'S' in lat %}-{% endif %}{{ lat | replace(from='N', to='') | replace(from='S', to='') }}",
-    ],
     type: "GeoProperty",
-    transformation: "point",
-    properties: {
-        observedAt: {
-            source: "{{ date }}T{{ time }}:00Z",
-            type: "Property",
-            transformation: "datetime",
-        },
+    value: {
+        type: "Point",
+        coordinates: [
+            "{% if 'W' in lon %}-{% endif %}{{ lon | replace(from='W', to='') | replace(from='E', to='') }}",
+            "{% if 'S' in lat %}-{% endif %}{{ lat | replace(from='N', to='') | replace(from='S', to='') }}",
+        ],
     },
+    observedAt: "{{ date }}T{{ time }}:00Z",
 },
 ```
 
-`23.1N`/`75.1W` becomes `[-75.1, 23.1]`. The `dms_point` function from [example 13](../13-json-synthetic-entities/example.md) is not suitable because these values are signed decimals, not degrees-minutes-seconds strings. The complete mapping is in [cyclone.json5](cyclone.json5). `TropicalCyclone` is a custom type with a hand-authored context, so this run has no schema validation, as in [example 20](../20-csv-at-context/example.md).
+Each coordinate template renders text, and a `Point` reads its coordinates as numbers, so `23.1N`/`75.1W` becomes `[-75.1, 23.1]`. The `dms_point` function from [example 13](../13-json-synthetic-entities/example.md) is not suitable because these values are signed decimals, not degrees-minutes-seconds strings. The complete mapping is in [cyclone.json5](cyclone.json5). `TropicalCyclone` is a custom type with a hand-authored context, so this run has no schema validation, as in [example 20](../20-csv-at-context/example.md).
 
 ## See both shapes as a file first
 

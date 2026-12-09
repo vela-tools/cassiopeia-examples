@@ -1,24 +1,15 @@
 {
-    version: "v4",
-    dataModel: "ChemicalElement",
-    identity: {
-        // The symbol is unique in this dataset, so it is enough to identify the entity.
-        entityName: "{{ symbol }}",
-    },
-    attributes: {
-        name: {
-            source: "{{ name }}",
-        },
-        atomicNumber: {
-            source: "{{ atomicNumber }}",
-            // The source looks numeric, but direct copies stay text. This transformation makes it a number.
-            transformation: "integer",
-        },
-        group: {
-            source: "{{ groupBlock }}",
-        },
-        standardState: {
-            source: "{{ standardState }}",
+    version: "v5",
+    entities: {
+        chemicalElement: {
+            // The symbol is unique in this dataset, so it is enough to identify the entity.
+            id: "urn:ngsi-ld:ChemicalElement:{{ symbol }}",
+            type: "ChemicalElement",
+            name: { value: "{{ name }}" },
+            // The source holds a JSON number, and a plain reference keeps its type, so this needs no `as`.
+            atomicNumber: { value: "{{ atomicNumber }}" },
+            group: { value: "{{ groupBlock }}" },
+            standardState: { value: "{{ standardState }}" },
         },
     },
 }

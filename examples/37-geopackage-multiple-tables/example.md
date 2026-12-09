@@ -69,7 +69,7 @@ Cassiopeia emits one record per row. The table's columns sit under `properties`,
 }
 ```
 
-The mapping reads the name `GEN`, the designation `BEZ`, the `NUTS` code, the start of validity `BEGINN`, the regional key `ARS`, and the state, region, and district keys `SN_L`, `SN_R`, and `SN_K`. It ignores the other columns. The columns are declared `DATETIME`, so the ingestor reads them as ISO 8601 timestamps and the mapping can hand them straight to the `datetime` transformation.
+The mapping reads the name `GEN`, the designation `BEZ`, the `NUTS` code, the start of validity `BEGINN`, the regional key `ARS`, and the state, region, and district keys `SN_L`, `SN_R`, and `SN_K`. It ignores the other columns. The columns are declared `DATETIME`, so the ingestor reads them as ISO 8601 timestamps and the mapping can read them straight through a `DateTime` `valueType`.
 
 The geometry is the one thing the file does not store this way. Its table declares the coordinate reference system EPSG:25832, ETRS89 with UTM zone 32N, whose coordinates are metres. Cassiopeia reads that definition from the file's `gpkg_spatial_ref_sys` table and reprojects every geometry to the WGS 84 longitude and latitude that a `GeoProperty` requires (ETSI GS CIM 009 v1.9.1, clause 4.7). The mapping does nothing for it.
 
@@ -98,51 +98,43 @@ The other thirty-seven tables and views are never opened. That is more than tidi
 
 ## Keeping one row per state
 
-The state table holds each state twice. Sixteen rows carry `GF` 9, with structure, and nine carry `GF` 8, without structure, according to the file's `v_werte_gf` lookup. Each of the nine shares its `ARS` with one of the sixteen, so they would mint the same identifiers twice, and the identity keeps only the `GF` 9 rows:
+The state table holds each state twice. Sixteen rows carry `GF` 9, with structure, and nine carry `GF` 8, without structure, according to the file's `v_werte_gf` lookup. Each of the nine shares its `ARS` with one of the sixteen, so they would mint the same identifiers twice, and the `id` keeps only the `GF` 9 rows:
 
 ```json5
-identity: {
-    entityName: "{% if properties.GF == 9 %}{{ properties.ARS }}{% endif %}",
-},
+id: "{% if properties.GF == 9 %}urn:ngsi-ld:FederalState:{{ properties.ARS }}{% endif %}",
 ```
 
-A guarded template that renders nothing names no entity, so Cassiopeia skips the record and counts one `expander-id-absent` warning per skipped row. The run therefore reports nine warnings by design, and writes sixteen `FederalState` entities. The district and municipality tables hold `GF` 9 only, so they need no guard.
+The guard sits around the whole identifier, so a template that renders nothing names no entity: Cassiopeia skips the record and counts one `expander-id-absent` warning per skipped row (see [Choose the entity identity](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#choose-the-entity-identity)). The run therefore reports nine warnings by design, and writes sixteen `FederalState` entities. The district and municipality tables hold `GF` 9 only, so they need no guard.
 
 ## Linking the levels
 
 The regional key `ARS` of a unit is its identifier at every level, and each level's key starts with the key above it. A state's key is two digits, a district's is five, and a municipality's is twelve. The district mapping mints its entities from `ARS`:
 
 ```json5
-identity: {
-    entityName: "{{ properties.ARS }}",
-},
+id: "urn:ngsi-ld:District:{{ properties.ARS }}",
 ```
 
-A relationship builds its target's identifier from its `source` and `target.entity`, so a source that reproduces the target's `ARS` reaches the same entity. A district knows its state through `SN_L`, the state's two-digit key:
+A relationship's `object` is a URI template written the same way, so an `object` that puts the target's `ARS` after the target's type reaches the same entity. A district knows its state through `SN_L`, the state's two-digit key:
 
 ```json5
 federalState: {
-    source: "{{ properties.SN_L }}",
     type: "Relationship",
-    target: {
-        entity: "FederalState",
-    },
+    object: "urn:ngsi-ld:FederalState:{{ properties.SN_L }}",
+    objectType: "FederalState",
 },
 ```
 
-A municipality has no column holding its district's key, but the first five digits of its own key are three columns: the state `SN_L`, the administrative region `SN_R`, and the district `SN_K`. A template joins them:
+A municipality has no column holding its district's key, but the first five digits of its own key are three columns: the state `SN_L`, the administrative region `SN_R`, and the district `SN_K`. The template inserts them one after another:
 
 ```json5
 district: {
-    source: "{{ properties.SN_L }}{{ properties.SN_R }}{{ properties.SN_K }}",
     type: "Relationship",
-    target: {
-        entity: "District",
-    },
+    object: "urn:ngsi-ld:District:{{ properties.SN_L }}{{ properties.SN_R }}{{ properties.SN_K }}",
+    objectType: "District",
 },
 ```
 
-For Flensburg, whose columns hold `01`, `0`, and `01`, the source is `01001`, so the municipality points at `urn:ngsi-ld:District:01001`. Joining only `SN_L` and `SN_K` would give `0101`, which names no district. The run reports no error for a link to a missing entity, so check a link against the target's identifier rather than trusting that it resolves.
+Each inserted value is percent-encoded, which leaves digits as they are (see [URI templates](https://vela-tools.github.io/cassiopeia/docs/guides/templates#uri-templates)). For Flensburg, whose columns hold `01`, `0`, and `01`, the three values join into `01001`, so the municipality points at `urn:ngsi-ld:District:01001`. Joining only `SN_L` and `SN_K` would give `0101`, which names no district. The run reports no error for a link to a missing entity, so check a link against the target's identifier rather than trusting that it resolves.
 
 ## Run it
 
@@ -214,7 +206,7 @@ A district carries its geometry, its start of validity, and the link to its stat
 }
 ```
 
-The coordinates are longitude then latitude in degrees, near 9.5 east and 54.8 north, which is Flensburg on the Danish border. The source stored them as UTM metres. The `datetime` transformation wrote `validFrom` with a `valueType` of `DateTime` (ETSI GS CIM 009 v1.9.1, clause 4.5.2), so a broker reads it as a time and not as text.
+The coordinates are longitude then latitude in degrees, near 9.5 east and 54.8 north, which is Flensburg on the Danish border. The source stored them as UTM metres. The `DateTime` `valueType` wrote `validFrom` in UTC and kept the datatype beside it (ETSI GS CIM 009 v1.9.1, clause 4.5.2), so a broker reads it as a time and not as text (see [Read dates and times](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#read-dates-and-times)).
 
 The municipality of the same name is a separate entity with the same outline, because Flensburg is a district-free city. It points one level up:
 

@@ -9,7 +9,7 @@ It uses a **custom** data model. See the [data-model guide](https://vela-tools.g
 ## What it teaches
 
 - Which geometry conversions Cassiopeia applies on its own, and which one has to be declared.
-- The `geometry` block that declares a conversion beside a `transformation`.
+- The `geometry` directive that declares a conversion on a GeoProperty.
 - Why a centroid belongs in its own GeoProperty rather than replacing the boundary.
 - That every emitted polygon ring is closed and rewound to RFC 7946's right-hand rule.
 
@@ -115,18 +115,15 @@ A GeoProperty holds one of six geometry types (ETSI GS CIM 009 v1.9.1 clause 4.7
 - a single geometry becomes the multi-geometry of the same kind;
 - a multi-geometry carrying exactly one member becomes that member.
 
-The third conversion matters for this dataset: 81 of the 125 regions are `MultiPolygon` values with one member, so `transformation: "polygon"` unwraps them without an explicit conversion. The remaining 44 have several members, and choosing one discards the rest. Without a `geometry` block, those 44 attributes are dropped with a warning naming the attribute and the reason, while the entity itself is still written.
+The third conversion matters for this dataset: 81 of the 125 regions are `MultiPolygon` values with one member, so `geometry: { type: "Polygon" }` unwraps them without an explicit conversion. The remaining 44 have several members, and choosing one discards the rest. Without a `convert`, those 44 attributes are dropped with a warning naming the attribute and the reason, while the entity itself is still written.
 
 Declaring the loss is what makes them convert:
 
 ```json5
 location: {
-    source: "{{ geometry }}",
     type: "GeoProperty",
-    transformation: "polygon",
-    geometry: {
-        convert: "largest",
-    },
+    value: "{{ geometry }}",
+    geometry: { type: "Polygon", convert: "largest" },
 },
 ```
 
@@ -138,12 +135,9 @@ A `near` geo-query (clause 4.10) against a boundary polygon answers a different 
 
 ```json5
 centroid: {
-    source: "{{ geometry }}",
     type: "GeoProperty",
-    transformation: "point",
-    geometry: {
-        convert: "point-on-surface",
-    },
+    value: "{{ geometry }}",
+    geometry: { type: "Point", convert: "point-on-surface" },
 },
 ```
 
@@ -155,45 +149,30 @@ The complete mapping is in [region.json5](region.json5):
 
 ```json5
 {
-    version: "v4",
-    dataModel: "Region",
-    identity: {
-        entityName: "{{ properties.NUTS_ID }}",
-    },
-    attributes: {
-        name: {
-            source: "{{ properties.NUTS_NAME }}",
-            transformation: "string",
-        },
-        countryCode: {
-            source: "{{ properties.CNTR_CODE }}",
-            transformation: "string",
-        },
-        level: {
-            source: "{{ properties.LEVL_CODE }}",
-            transformation: "integer",
-        },
-        location: {
-            source: "{{ geometry }}",
-            type: "GeoProperty",
-            transformation: "polygon",
-            geometry: {
-                convert: "largest",
+    version: "v5",
+    entities: {
+        region: {
+            id: "urn:ngsi-ld:Region:{{ properties.NUTS_ID }}",
+            type: "Region",
+            name: { value: "{{ properties.NUTS_NAME }}" },
+            countryCode: { value: "{{ properties.CNTR_CODE }}" },
+            level: { value: "{{ properties.LEVL_CODE }}" },
+            location: {
+                type: "GeoProperty",
+                value: "{{ geometry }}",
+                geometry: { type: "Polygon", convert: "largest" },
             },
-        },
-        centroid: {
-            source: "{{ geometry }}",
-            type: "GeoProperty",
-            transformation: "point",
-            geometry: {
-                convert: "point-on-surface",
+            centroid: {
+                type: "GeoProperty",
+                value: "{{ geometry }}",
+                geometry: { type: "Point", convert: "point-on-surface" },
             },
         },
     },
 }
 ```
 
-Both GeoProperties read the same `{{ geometry }}`; only their `transformation` and `geometry` differ.
+The `id` and `type` name the entity, and the other keys are its attributes, written as they appear in the output. A value inserted into the identifier is percent-encoded, which leaves the NUTS codes as they are. `level` needs no `as`, because the source already holds a number. Both GeoProperties read the same `{{ geometry }}`; only their `geometry` directive differs.
 
 ## Run it
 
@@ -306,4 +285,4 @@ Gozo is gone, which is what `largest` was asked to do. The ring's positions are 
 
 ## When to convert, and when to change the model
 
-Every conversion but the three automatic ones loses something, and a conversion in the mapping is a decision that consumers cannot see. Prefer a model that admits the source's own geometry type when you can: `transformation: "multipolygon"` here would keep every island of every region and need no `geometry` block. Convert when a published model fixes the type, when a consumer cannot handle multi-geometries, or when a derived geometry answers a question the original cannot, as the centroid does here. The [mapping guide](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#convert-between-geometry-types) lists every conversion, and the [`geo_convert` template function](https://vela-tools.github.io/cassiopeia/docs/guides/templates#geometry-functions) reaches the same lattice for a geometry built inside a structure.
+Every conversion but the three automatic ones loses something, and a conversion in the mapping is a decision that consumers cannot see. Prefer a model that admits the source's own geometry type when you can: a `geometry` of `{ type: "MultiPolygon" }` here would keep every island of every region and need no `convert`. Convert when a published model fixes the type, when a consumer cannot handle multi-geometries, or when a derived geometry answers a question the original cannot, as the centroid does here. The [mapping guide](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#convert-between-geometry-types) lists every conversion, and the [`geo_convert` template function](https://vela-tools.github.io/cassiopeia/docs/guides/templates#geometry-functions) reaches the same lattice for a geometry built inside a structure.

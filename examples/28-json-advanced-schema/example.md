@@ -20,7 +20,7 @@ curl -sS --fail --retry 5 --retry-delay 10 --retry-all-errors \
     && rm data/search.json
 ```
 
-The category contents can change between runs. The mapping drops empty cells, and the schema checks the _shape_ of each emitted attribute instead of requiring every possible field, so the uncurated feed can pass.
+The category contents can change between runs. The mapping leaves out empty cells, and the schema checks the _shape_ of each emitted attribute instead of requiring every possible field, so the uncurated feed can pass.
 
 ## The record shape
 
@@ -60,8 +60,8 @@ Smart Data Model schemas describe the simplified form and its three core types: 
 The `FoodProduct` attributes cover different parts of the normalized shape:
 
 - `name` is a LanguageProperty. Product names in several languages become one `languageMap` keyed by BCP-47 tag (ETSI GS CIM 009 v1.9.1 clause 4.5.18). Empty translations are omitted.
-- `brand` is a Relationship whose object is `urn:ngsi-ld:Brand:<brand>` (clause 4.5.3). The mapping does not create a Brand entity.
-- `energy` is a Property with instances. The per-100-g and per-serving values share one attribute name and are identified by `datasetId` (clause 4.5.5). In normalized form, a multi-instance attribute is always an array, even when one instance remains.
+- `brand` is a Relationship whose object is `urn:ngsi-ld:Brand:<brand>` (clause 4.5.3), the brand text cleaned with `ascii_id`. The mapping does not create a Brand entity.
+- `energy` is a Property declared as an array of instances. The per-100-g and per-serving values share one attribute name and are identified by `datasetId` (clause 4.5.5). In normalized form, a multi-instance attribute is always an array, even when one instance remains.
 - `sugars` is a Property with a unit and a nested VocabProperty. `unitCode` identifies grams, while the nested `level` attribute carries Open Food Facts' low/moderate/high classification. A sub-attribute keeps its own declared type (clauses 4.5.2.2 and 4.5.20), so `level` remains a VocabProperty with its classification IRI in `vocab`.
 - `salt` is a Property with `observedAt`. The record's last-modified epoch becomes an ISO date-time qualifier (clause 4.8).
 - `nutriScore` is a VocabProperty whose `vocab` value identifies the Nutri-Score grade (clause 4.5.20).
@@ -225,112 +225,82 @@ The [food-product.json5](food-product.json5) mapping carries no `schema` field. 
 
 ```json5
 {
-    version: "v4",
-    dataModel: "FoodProduct",
-    identity: {
-        entityName: "{{ code }}",
-    },
-    attributes: {
-        name: {
-            type: "LanguageProperty",
-            languageMap: {
-                en: {
-                    source: "{{ product_name_en }}",
-                },
-                fr: {
-                    source: "{{ product_name_fr }}",
-                },
-                de: {
-                    source: "{{ product_name_de }}",
-                },
-                es: {
-                    source: "{{ product_name_es }}",
-                },
-                it: {
-                    source: "{{ product_name_it }}",
+    version: "v5",
+    entities: {
+        foodProduct: {
+            // One entity per barcode. Open Food Facts calls the barcode `code`; it is unique per product.
+            id: "urn:ngsi-ld:FoodProduct:{{ code }}",
+            type: "FoodProduct",
+            // The product name in whatever languages the record carries, as one LanguageProperty whose
+            // languageMap holds one localized string per BCP-47 tag (ETSI GS CIM 009 v1.9.1 clause 4.5.18).
+            // A language whose source is empty is left out, so the map holds only the names that exist.
+            name: {
+                type: "LanguageProperty",
+                languageMap: {
+                    en: "{{ product_name_en }}",
+                    fr: "{{ product_name_fr }}",
+                    de: "{{ product_name_de }}",
+                    es: "{{ product_name_es }}",
+                    it: "{{ product_name_it }}",
                 },
             },
-        },
-        brand: {
-            source: "{{ brands }}",
-            type: "Relationship",
-            target: {
-                entity: "Brand",
-            },
-        },
-        energy: {
-            type: "Property",
-            transformation: "float",
-            properties: {
-                unitCode: {
-                    source: "E14",
-                },
-            },
-            instances: [
+            // A Relationship links the product to its brand by URN (clause 4.5.3). No Brand entity is
+            // materialised, the relationship carries only the object URN. A brand holds spaces, commas and
+            // accents, so ascii_id cleans it into an identifier segment instead of percent-encoding it.
+            brand: { type: "Relationship", object: "urn:ngsi-ld:Brand:{{ brands | ascii_id }}", objectType: "Brand" },
+            // Energy is reported both per 100 g and per serving. One attribute name with one instance per
+            // basis, each tagged with its own datasetId (clause 4.5.5), keeps the two side by side rather
+            // than overwriting. Per-serving is often absent, so a product frequently yields one instance.
+            // The nutriment keys carry hyphens, so they are read from the nested object with the `get`
+            // filter rather than dotted-path access. E14 is the UN/CEFACT Common Code for kilocalorie
+            // (international table).
+            energy: [
                 {
-                    source: "{{ nutriments | get(key='energy-kcal_100g') }}",
-                    properties: {
-                        datasetId: {
-                            source: "urn:ngsi-ld:Dataset:per-100g",
-                        },
-                    },
+                    value: "{{ nutriments | get(key='energy-kcal_100g') }}",
+                    unitCode: "E14",
+                    datasetId: "urn:ngsi-ld:Dataset:per-100g",
                 },
                 {
-                    source: "{{ nutriments | get(key='energy-kcal_serving') }}",
-                    properties: {
-                        datasetId: {
-                            source: "urn:ngsi-ld:Dataset:per-serving",
-                        },
-                    },
+                    value: "{{ nutriments | get(key='energy-kcal_serving') }}",
+                    unitCode: "E14",
+                    datasetId: "urn:ngsi-ld:Dataset:per-serving",
                 },
             ],
-        },
-        sugars: {
-            source: "{{ nutriments | get(key='sugars_100g') }}",
-            type: "Property",
-            transformation: "float",
-            properties: {
-                unitCode: {
-                    source: "GRM",
-                },
+            // Sugars per 100 g, a Property carrying its unit and a nested sub-attribute. A sub-attribute is
+            // the serialization of a Property or any of its subclasses (ETSI GS CIM 009 v1.9.1 clause
+            // 4.5.2.2), so `level` keeps its declared type: a VocabProperty whose vocab is the IRI for
+            // Open Food Facts' own low/moderate/high sugars classification (clause 4.5.20). GRM is the
+            // UN/CEFACT Common Code for gram.
+            sugars: {
+                value: "{{ nutriments | get(key='sugars_100g') }}",
+                unitCode: "GRM",
                 level: {
-                    source: "https://example.org/nutrient-level/{{ nutrient_levels | get(key='sugars') }}",
                     type: "VocabProperty",
+                    vocab: "https://example.org/nutrient-level/{{ nutrient_levels | get(key='sugars') }}",
                 },
             },
-        },
-        salt: {
-            source: "{{ nutriments | get(key='salt_100g') }}",
-            type: "Property",
-            transformation: "float",
-            properties: {
-                unitCode: {
-                    source: "GRM",
-                },
-                observedAt: {
-                    source: "{{ last_modified_t | date(format='%Y-%m-%dT%H:%M:%SZ') }}",
-                },
+            // Salt per 100 g, timestamped with the record's last-modified time as the Property's
+            // `observedAt` qualifier (4.8). The feed gives it as a Unix epoch in seconds, which the
+            // DateTime reading of `observedAt` turns into an RFC 3339 instant.
+            salt: {
+                value: "{{ nutriments | get(key='salt_100g') }}",
+                unitCode: "GRM",
+                observedAt: "{{ last_modified_t }}",
             },
-        },
-        nutriScore: {
-            source: "https://example.org/nutriscore/{{ nutriscore_grade }}",
-            type: "VocabProperty",
-        },
-        novaGroup: {
-            source: "{{ nova_group }}",
-            type: "Property",
-            transformation: "integer",
-        },
-        labels: {
-            source: "{{ labels_tags }}",
-            type: "ListProperty",
-            transformation: "array",
+            // The Nutri-Score grade is a controlled-vocabulary term, not free text. A VocabProperty stores
+            // the IRI that identifies the grade under vocab (clause 4.5.20) rather than a loose letter.
+            nutriScore: { type: "VocabProperty", vocab: "https://example.org/nutriscore/{{ nutriscore_grade }}" },
+            // The NOVA processing group, an integer 1-4, as a plain Property.
+            novaGroup: { value: "{{ nova_group }}" },
+            // The product's label tags are an ordered list of terms. A ListProperty keeps them as the
+            // valueList array (clause 4.5.21); the value is a bare field reference to the JSON array.
+            labels: { type: "ListProperty", valueList: "{{ labels_tags }}" },
         },
     },
 }
 ```
 
-The nutriment keys contain hyphens, so the mapping reads them from `nutriments` with `get` instead of dotted-path syntax. The `salt` timestamp is an epoch integer; Tera's built-in `date` filter converts it to an ISO date-time for `observedAt`.
+The nutriment keys contain hyphens, so the mapping reads them from `nutriments` with `get` instead of dotted-path syntax. The `salt` timestamp is an epoch integer in seconds; `observedAt` is always read as a `DateTime`, so it turns the epoch into an ISO date-time without a filter (see [Read dates and times](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#read-dates-and-times)). The nutriment values are JSON numbers, which the Properties keep as they are. A brand holds spaces, commas, and accents, which a URI template would percent-encode, so the [`ascii_id`](https://vela-tools.github.io/cassiopeia/docs/guides/templates#identifier-segments) filter cleans it into an identifier segment: `Nestlé, Nestlé Dessert, Tablettes` becomes `NestleNestleDessertTablettes`.
 
 ## Run it
 
@@ -384,13 +354,13 @@ One normalized entity looks like this. It includes every wrapper and qualifier c
     "energy": [
         {
             "type": "Property",
-            "value": 539.0,
+            "value": 539,
             "unitCode": "E14",
             "datasetId": "urn:ngsi-ld:Dataset:per-100g"
         },
         {
             "type": "Property",
-            "value": 81.0,
+            "value": 81,
             "unitCode": "E14",
             "datasetId": "urn:ngsi-ld:Dataset:per-serving"
         }

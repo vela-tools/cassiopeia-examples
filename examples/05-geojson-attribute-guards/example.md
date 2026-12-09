@@ -28,24 +28,20 @@ The same code decides `requiredPermit`: category `3` needs a specific permit, ev
 
 ```json5
 requiredPermit: {
-    source: "{% if properties.KATEGORIE == 3 %}specificIdentifiedVehiclePermit{% else %}noPermitNeeded{% endif %}",
-    type: "Property",
-    transformation: "array",
+    value: ["{% if properties.KATEGORIE == 3 %}specificIdentifiedVehiclePermit{% else %}noPermitNeeded{% endif %}"],
 },
 ```
 
 ## Mix a derived value with a constant
 
-`category` should record both facts about a space: its access category and that it is reserved for disabled drivers. Because the attribute is an array, its `source` is a list, and each entry is rendered on its own. The first entry is the conditional above; the second is the constant `forDisabled`:
+`category` should record both facts about a space: its access category and that it is reserved for disabled drivers. Because the attribute is an array, its `value` is an array, and each entry is rendered on its own. The first entry is the conditional above; the second is the constant `forDisabled`:
 
 ```json5
 category: {
-    source: [
+    value: [
         "{% if properties.KATEGORIE == 1 %}public{% elif properties.KATEGORIE == 2 %}private{% else %}onlyWithPermit{% endif %}",
         "forDisabled",
     ],
-    type: "Property",
-    transformation: "array",
 },
 ```
 
@@ -53,17 +49,15 @@ A public space therefore gets the terms `public` and `forDisabled`, while a perm
 
 ## Drop an attribute when the source is invalid
 
-The model requires `totalSpotNumber` to be a positive integer, but the source uses `-1` for an unknown count and some rows have no count. Writing either value would fail validation. The mapping emits the number only inside a guard. For an invalid row, the guard produces an empty string, the transformation turns it into null, and Cassiopeia omits the attribute while keeping the entity:
+The model requires `totalSpotNumber` to be a positive integer, but the source uses `-1` for an unknown count and some rows have no count. Writing either value would fail validation. The mapping emits the number only inside a guard. For an invalid row, the guard skips the expression, so the template gives no value, and Cassiopeia omits the attribute while keeping the entity. When the guard lets the expression through, the attribute keeps the JSON number the source holds, so it needs no `as`:
 
 ```json5
 totalSpotNumber: {
-    source: "{% if properties.STELLPL_ANZ and properties.STELLPL_ANZ > 0 %}{{ properties.STELLPL_ANZ }}{% endif %}",
-    type: "Property",
-    transformation: "integer",
+    value: "{% if properties.STELLPL_ANZ and properties.STELLPL_ANZ > 0 %}{{ properties.STELLPL_ANZ }}{% endif %}",
 },
 ```
 
-The guard has two parts. `properties.STELLPL_ANZ and ...` checks that the field exists before evaluating `... > 0`; without that short-circuit, comparing a missing value with `0` fails to render, and the run drops `totalSpotNumber` with an `extractor-template-unresolvable` warning for every such record, though it keeps the entity. The second part rejects the `-1` sentinel. If either check fails, the template is empty, the integer transformation returns null, and the attribute is skipped.
+The guard has two parts. `properties.STELLPL_ANZ and ...` checks that the field exists before evaluating `... > 0`; without that short-circuit, comparing a missing value with `0` fails to render, and the run drops `totalSpotNumber` with an `extractor-template-unresolvable` warning for every such record, though it keeps the entity. The second part rejects the `-1` sentinel. If either check fails, the template gives no value and the attribute is skipped.
 
 ## Write the mapping
 
@@ -71,86 +65,38 @@ The full mapping is in [parking.json5](parking.json5). It starts from the Smart 
 
 ```json5
 {
-    version: "v4",
-    dataModel: "dataModel.Parking/OffStreetParking",
-    identity: {
-        entityName: "{{ id }}",
-    },
-    attributes: {
-        name: {
-            source: "{{ properties.STRNAM }}",
-            type: "Property",
-            transformation: "string",
-        },
-        description: {
-            source: "{{ properties.BESCHREIBUNG }}",
-            type: "Property",
-            transformation: "string",
-        },
-        category: {
-            // Keep both values: derive the access category, then add the constant forDisabled.
-            source: [
-                "{% if properties.KATEGORIE == 1 %}public{% elif properties.KATEGORIE == 2 %}private{% else %}onlyWithPermit{% endif %}",
-                "forDisabled",
-            ],
-            type: "Property",
-            transformation: "array",
-        },
-        requiredPermit: {
-            source: "{% if properties.KATEGORIE == 3 %}specificIdentifiedVehiclePermit{% else %}noPermitNeeded{% endif %}",
-            type: "Property",
-            transformation: "array",
-        },
-        allowedVehicleType: {
-            source: "car",
-            type: "Property",
-            transformation: "array",
-        },
-        totalSpotNumber: {
-            // The source uses -1 or an empty value when the count is unknown. The guard leaves those
-            // cases empty, so the integer transformation returns null and the attribute is omitted.
-            source: "{% if properties.STELLPL_ANZ and properties.STELLPL_ANZ > 0 %}{{ properties.STELLPL_ANZ }}{% endif %}",
-            type: "Property",
-            transformation: "integer",
-        },
-        openingHours: {
-            source: "{{ properties.ZEITRAUM }}",
-            type: "Property",
-            transformation: "string",
-        },
-        dataProvider: {
-            source: "Stadt Wien",
-            type: "Property",
-            transformation: "string",
-        },
-        source: {
-            source: "https://www.data.gv.at/katalog/en/dataset/4315e096-f51e-4b56-8235-57be9789a62c",
-            type: "Property",
-            transformation: "string",
-        },
-        location: {
-            source: "{{ geometry }}",
-            type: "GeoProperty",
-            transformation: "geometry",
-        },
-        address: {
-            type: "Property",
-            transformation: "object",
-            mappings: {
-                streetAddress: {
-                    source: "{{ properties.STRNAM }} {{ properties.ONR_VON }}",
-                    type: "Property",
-                    transformation: "string",
-                },
-                addressLocality: {
-                    source: "Wien",
-                    type: "Property",
-                    transformation: "string",
-                },
-                addressCountry: {
-                    source: "Austria",
-                    type: "Property",
-                    transformation: "string",
+    version: "v5",
+    entities: {
+        offStreetParking: {
+            id: "urn:ngsi-ld:OffStreetParking:{{ id }}",
+            dataModel: "dataModel.Parking/OffStreetParking",
+            name: { value: "{{ properties.STRNAM }}" },
+            description: { value: "{{ properties.BESCHREIBUNG }}" },
+            category: {
+                // Keep both values: derive the access category, then add the constant forDisabled.
+                value: [
+                    "{% if properties.KATEGORIE == 1 %}public{% elif properties.KATEGORIE == 2 %}private{% else %}onlyWithPermit{% endif %}",
+                    "forDisabled",
+                ],
+            },
+            requiredPermit: {
+                value: ["{% if properties.KATEGORIE == 3 %}specificIdentifiedVehiclePermit{% else %}noPermitNeeded{% endif %}"],
+            },
+            allowedVehicleType: { value: ["car"] },
+            totalSpotNumber: {
+                // The source uses -1 or an empty value when the count is unknown. The guard gives
+                // no value in those cases, so the attribute is omitted.
+                value: "{% if properties.STELLPL_ANZ and properties.STELLPL_ANZ > 0 %}{{ properties.STELLPL_ANZ }}{% endif %}",
+            },
+            openingHours: { value: "{{ properties.ZEITRAUM }}" },
+            dataProvider: { value: "Stadt Wien" },
+            source: { value: "https://www.data.gv.at/katalog/en/dataset/4315e096-f51e-4b56-8235-57be9789a62c" },
+            location: { type: "GeoProperty", value: "{{ geometry }}" },
+            address: {
+                value: {
+                    streetAddress: "{{ properties.STRNAM }} {{ properties.ONR_VON }}",
+                    addressLocality: "Wien",
+                    addressCountry: "Austria",
                 },
             },
         },
@@ -205,7 +151,7 @@ All 3,854 entities pass the schema. Six of them come out without a `totalSpotNum
 
 ```json
 {
-    "id": "urn:ngsi-ld:OffStreetParking:BEHINDERTENPARKPLATZOGD15650889",
+    "id": "urn:ngsi-ld:OffStreetParking:BEHINDERTENPARKPLATZOGD.15650889",
     "type": "OffStreetParking",
     "name": {
         "type": "Property",

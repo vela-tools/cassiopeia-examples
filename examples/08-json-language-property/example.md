@@ -41,32 +41,26 @@ The English name is in the top-level `name` field. The other translations are un
 
 NGSI-LD has an attribute type for this shape. A `LanguageProperty` holds a `languageMap`, whose keys are BCP-47 language tags and whose values are the translated strings (ETSI GS CIM 009 v1.9.1 clause 4.5.18). It keeps translations together instead of scattering them across attributes such as `name_de` and `name_fr`.
 
-The mapping sets `type: "LanguageProperty"` and supplies a `languageMap` block. Each entry pairs the output language tag with a `source` expression:
+The mapping sets `type: "LanguageProperty"` and supplies a `languageMap` block in place of a `value`. Each entry pairs the output language tag with a template:
 
 ```json5
 name: {
     type: "LanguageProperty",
     languageMap: {
-        en: {
-            source: "{{ name }}",
-        },
-        de: {
-            source: "{{ translations.de }}",
-        },
+        en: "{{ name }}",
+        de: "{{ translations.de }}",
     },
 },
 ```
 
-The mapping chooses the tag on the left; it does not have to copy one from the source. That is why English can use the top-level `name` even though there is no `en` key under `translations`. `languageMap` keys are validated as language tags, so region-qualified tags such as `pt-BR` and `zh-CN` are valid even though they are not valid attribute names.
+The mapping chooses the tag on the left; it does not have to copy one from the source. That is why English can use the top-level `name` even though there is no `en` key under `translations`. `languageMap` keys are validated as language tags, so region-qualified tags such as `pt-BR` and `zh-CN` are valid; their hyphens only mean the keys are quoted in the mapping.
 
 ## Read a hyphenated source key
 
 Two source keys, `pt-BR` and `zh-CN`, contain hyphens. A template cannot read them with a dot: `{{ translations.pt-BR }}` is parsed as `translations.pt` minus `BR`. The `get` filter looks up the exact key instead:
 
 ```json5
-"pt-BR": {
-    source: "{{ translations | get(key='pt-BR') }}",
-},
+"pt-BR": "{{ translations | get(key='pt-BR') }}",
 ```
 
 The dotted form still works for keys without hyphens, so only the region-qualified tags need `get`.
@@ -77,55 +71,40 @@ The full mapping is in [region.json5](region.json5):
 
 ```json5
 {
-    version: "v4",
-    dataModel: "Region",
-    identity: {
-        entityName: "{{ id }}",
-    },
-    attributes: {
-        name: {
-            type: "LanguageProperty",
-            languageMap: {
-                en: {
-                    source: "{{ name }}",
-                },
-                de: {
-                    source: "{{ translations.de }}",
-                },
-                fr: {
-                    source: "{{ translations.fr }}",
-                },
-                es: {
-                    source: "{{ translations.es }}",
-                },
-                it: {
-                    source: "{{ translations.it }}",
-                },
-                ja: {
-                    source: "{{ translations.ja }}",
-                },
-                ko: {
-                    source: "{{ translations.ko }}",
-                },
-                ru: {
-                    source: "{{ translations.ru }}",
-                },
-                "pt-BR": {
-                    source: "{{ translations | get(key='pt-BR') }}",
-                },
-                "zh-CN": {
-                    source: "{{ translations | get(key='zh-CN') }}",
+    version: "v5",
+    entities: {
+        region: {
+            // The region id is unique across the file, so it is the whole identity.
+            id: "urn:ngsi-ld:Region:{{ id }}",
+            type: "Region",
+            name: {
+                type: "LanguageProperty",
+                // A languageMap is keyed by BCP-47 language tag, and every value is one localized
+                // string (NGSI-LD 4.5.18). The tag on the left is chosen here; the template on the
+                // right names where that language's text comes from in the record.
+                languageMap: {
+                    // English has no entry under 'translations'; it is the record's own 'name'.
+                    en: "{{ name }}",
+                    de: "{{ translations.de }}",
+                    fr: "{{ translations.fr }}",
+                    es: "{{ translations.es }}",
+                    it: "{{ translations.it }}",
+                    ja: "{{ translations.ja }}",
+                    ko: "{{ translations.ko }}",
+                    ru: "{{ translations.ru }}",
+                    // A source key with a hyphen cannot be read as 'translations.pt-BR'; the 'get'
+                    // filter looks it up by its exact name instead.
+                    "pt-BR": "{{ translations | get(key='pt-BR') }}",
+                    "zh-CN": "{{ translations | get(key='zh-CN') }}",
                 },
             },
-        },
-        wikidataId: {
-            source: "{{ wikiDataId }}",
+            wikidataId: { value: "{{ wikiDataId }}" },
         },
     },
 }
 ```
 
-The region `id` is unique, so each of the six records becomes an entity such as `urn:ngsi-ld:Region:1`. `wikidataId` is an ordinary text Property. If a source translation is empty, its language entry is omitted instead of becoming an empty string.
+The region `id` is unique, so each of the six records becomes an entity such as `urn:ngsi-ld:Region:1`. The `id` in the source is a number, and a number inserted into an identifier is written as its text. `wikidataId` is an ordinary text Property. If a source translation is empty, its language entry is omitted instead of becoming an empty string.
 
 ## Run it
 

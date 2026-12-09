@@ -1,70 +1,34 @@
 {
-    version: "v4",
-    dataModel: "dataModel.Transportation/BikeHireDockingStation",
-    identity: {
-        entityName: "{{ id_amat }}",
-    },
-    attributes: {
-        name: {
-            source: "{{ nome }}",
-            type: "Property",
-            transformation: "string",
-        },
-        stationCode: {
-            source: "{{ numero }}",
-            type: "Property",
-            transformation: "string",
-        },
-        status: {
-            // 'stato' is Italian free text ("attiva"); the model's status is a fixed enum.
-            source: "{% if stato == 'attiva' %}working{% else %}outOfService{% endif %}",
-            type: "Property",
-            transformation: "string",
-        },
-        description: {
-            // Turn the physical rack type into a readable sentence.
-            source: "{% if tipo == 'Monofacciale' %}Single-sided docking rack{% elif tipo == 'Bifacciale' %}Double-sided docking rack{% else %}Virtual station{% endif %}",
-            type: "Property",
-            transformation: "string",
-        },
-        totalSlotNumber: {
-            source: "{{ stalli }}",
-            type: "Property",
-            transformation: "integer",
-        },
-        dataProvider: {
-            source: "Comune di Milano",
-            type: "Property",
-            transformation: "string",
-        },
-        location: {
-            // GeoJSON coordinates are ordered longitude, then latitude.
-            source: [
-                "{{ LONG_X_4326 }}",
-                "{{ LAT_Y_4326 }}",
-            ],
-            type: "GeoProperty",
-            transformation: "point",
-        },
-        address: {
-            type: "Property",
-            transformation: "object",
-            mappings: {
-                streetAddress: {
+    version: "v5",
+    entities: {
+        bikeHireDockingStation: {
+            id: "urn:ngsi-ld:BikeHireDockingStation:{{ id_amat }}",
+            dataModel: "dataModel.Transportation/BikeHireDockingStation",
+            name: { value: "{{ nome }}" },
+            // The model requires text. A number with a leading zero (`034`) stays text, but `402`
+            // is read as a number, so `as` writes every station number as text.
+            stationCode: { value: "{{ numero }}", as: "string" },
+            status: {
+                // 'stato' is Italian free text ("attiva"); the model's status is a fixed enum.
+                value: "{% if stato == 'attiva' %}working{% else %}outOfService{% endif %}",
+            },
+            description: {
+                // Turn the physical rack type into a readable sentence.
+                value: "{% if tipo == 'Monofacciale' %}Single-sided docking rack{% elif tipo == 'Bifacciale' %}Double-sided docking rack{% else %}Virtual station{% endif %}",
+            },
+            totalSlotNumber: { value: "{{ stalli }}" },
+            dataProvider: { value: "Comune di Milano" },
+            location: {
+                type: "GeoProperty",
+                // GeoJSON coordinates are ordered longitude, then latitude.
+                value: { type: "Point", coordinates: ["{{ LONG_X_4326 }}", "{{ LAT_Y_4326 }}"] },
+            },
+            address: {
+                value: {
                     // The house number is present on only some rows; append it when it is.
-                    source: "{% if civico %}{{ indirizzo }} {{ civico }}{% else %}{{ indirizzo }}{% endif %}",
-                    type: "Property",
-                    transformation: "string",
-                },
-                addressLocality: {
-                    source: "Milano",
-                    type: "Property",
-                    transformation: "string",
-                },
-                addressCountry: {
-                    source: "IT",
-                    type: "Property",
-                    transformation: "string",
+                    streetAddress: "{% if civico %}{{ indirizzo }} {{ civico }}{% else %}{{ indirizzo }}{% endif %}",
+                    addressLocality: "Milano",
+                    addressCountry: "IT",
                 },
             },
         },

@@ -25,7 +25,7 @@ The `nowcast_[0-9]{8}-...` pattern skips the `nowcast_30min_...` files. Each arc
 
 ## Get the schema
 
-`WeatherObserved` is a published Smart Data Model. Download the catalog once:
+`WeatherObserved` is a published Smart Data Model. The mapping binds it with `dataModel: "dataModel.Weather/WeatherObserved"`, which also gives the entity its type ([Bind a Smart Data Model](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#bind-a-smart-data-model)). Download the catalog once:
 
 ```bash
 cassiopeia sdm download
@@ -69,43 +69,26 @@ The file stores wind components, not speed or direction. Speed is the vector's m
 
 ```json5
 windSpeed: {
-    source: "{% if wind_u is defined %}{{ wind_speed(u=wind_u, v=wind_v) }}{% endif %}",
-    type: "Property",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "MTS",
-        },
-    },
+    value: "{% if wind_u is defined %}{{ wind_speed(u=wind_u, v=wind_v) }}{% endif %}",
+    unitCode: "MTS",
 },
 windDirection: {
-    source: "{% if wind_u is defined %}{{ wind_direction(u=wind_u, v=wind_v) }}{% endif %}",
-    type: "Property",
-    transformation: "integer",
-    properties: {
-        unitCode: {
-            source: "DD",
-        },
-    },
+    value: "{% if wind_u is defined %}{{ wind_direction(u=wind_u, v=wind_v) }}{% endif %}",
+    as: "integer",
+    unitCode: "DD",
 },
 ```
 
-`wind_speed` is an alias for the `hypot(x, y)` magnitude helper. `wind_direction` uses the `bearing(east, north, convention)` helper with the `from` convention. The same helpers work for currents or any quantity represented by orthogonal components. `MTS` is the Common Code for metre per second and `DD` for degree, as in [the unit-code example](../14-xml-unit-code/example.md).
+`wind_speed` is an alias for the `hypot(x, y)` magnitude helper. `wind_direction` uses the `bearing(east, north, convention)` helper with the `from` convention. A template whose whole output is one expression keeps that expression's type ([Keep a value's type](https://vela-tools.github.io/cassiopeia/docs/guides/templates#keep-a-values-type)), so the speed is written as a number with no `as`. The bearing has a fraction, so `as: "integer"` writes whole degrees. The same helpers work for currents or any quantity represented by orthogonal components. `MTS` is the Common Code for metre per second and `DD` for degree, as in [the unit-code example](../14-xml-unit-code/example.md).
 
 ## Kelvin to Celsius
 
-Temperature needs only one calculation: subtract `273.15` in the template to convert Kelvin to Celsius. The `| float` keeps the value numeric before the subtraction:
+Temperature needs only one calculation: subtract `273.15` in the template to convert Kelvin to Celsius. The `| float` keeps the value numeric before the subtraction, and the result is written as a number:
 
 ```json5
 temperature: {
-    source: "{% if temperature is defined %}{{ temperature | float - 273.15 }}{% endif %}",
-    type: "Property",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "CEL",
-        },
-    },
+    value: "{% if temperature is defined %}{{ temperature | float - 273.15 }}{% endif %}",
+    unitCode: "CEL",
 },
 ```
 
@@ -113,15 +96,13 @@ temperature: {
 
 ## Merging two levels into one observation
 
-Temperature is measured at two metres and wind at ten. Since level identifies a grid slice, a cell's temperature and wind arrive as separate records, each with only its own parameters. Both records resolve to the same identity, the geohash of the cell's coordinates.
+Temperature is measured at two metres and wind at ten. Since level identifies a grid slice, a cell's temperature and wind arrive as separate records, each with only its own parameters. Both records resolve to the same entity `id`, built from the geohash of the cell's coordinates.
 
 ```json5
-identity: {
-    entityName: "{{ geohash(lat=latitude, lon=longitude) }}",
-},
+id: "urn:ngsi-ld:WeatherObserved:{{ geohash(lat=latitude, lon=longitude) }}",
 ```
 
-Records with the same identity merge into one entity, so a cell's temperature and wind records become one `WeatherObserved`. Each derived attribute has an `{% if ... is defined %}` guard. The temperature record omits wind fields, and the wind record omits temperature; after the merge, the entity contains all values from both records.
+Records with the same `id` merge into one entity, so a cell's temperature and wind records become one `WeatherObserved`. Each derived attribute has an `{% if ... is defined %}` guard. The temperature record omits wind fields, and the wind record omits temperature; after the merge, the entity contains all values from both records.
 
 ## Run it
 

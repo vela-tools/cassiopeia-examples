@@ -98,13 +98,8 @@ A count's record holds one reading, keyed by its ObservedProperty's name, `Anzah
 ```json5
 location: {
     type: "GeoProperty",
-    source: "{{ historicalLocation.location }}",
-    properties: {
-        observedAt: {
-            source: "{{ historicalLocation.time }}",
-            transformation: "datetime",
-        },
-    },
+    value: "{{ historicalLocation.location }}",
+    observedAt: "{{ historicalLocation.time }}",
 },
 ```
 
@@ -114,18 +109,12 @@ The counts work the other way round. The reading's key has spaces, parentheses a
 
 ```json5
 intensity: {
-    source: "{% if readings %}{{ readings['Anzahl Fahrräder je Zählstelle (veraltet)'].result }}{% endif %}",
-    transformation: "integer",
-    properties: {
-        observedAt: {
-            source: "{% if readings %}{{ readings['Anzahl Fahrräder je Zählstelle (veraltet)'].time }}{% endif %}",
-            transformation: "datetime",
-        },
-    },
+    value: "{% if readings %}{{ readings['Anzahl Fahrräder je Zählstelle (veraltet)'].result }}{% endif %}",
+    observedAt: "{% if readings %}{{ readings['Anzahl Fahrräder je Zählstelle (veraltet)'].time }}{% endif %}",
 },
 ```
 
-`dateObserved`, which `TrafficFlowObserved` requires, holds the interval each count covers, which the model allows. It carries the same `observedAt`, so it forms a series beside `intensity`, one instance per day. `vehicleType` is `bicycle`. The identity uses the server's id, `hamburg-{{ thing.id }}`, because the asset number 0295970 also names the Thing that replaced this station, and that Thing has data of its own.
+`dateObserved`, which `TrafficFlowObserved` requires, holds the interval each count covers, which the model allows. It carries the same `observedAt`, so it forms a series beside `intensity`, one instance per day. `vehicleType` is the literal `bicycle`. The count is a whole JSON number, which the template keeps as it is, so `intensity` needs no `as`, and the interval stays the text the server serves, since it declares no `valueType`. The identifier uses the server's id, `urn:ngsi-ld:TrafficFlowObserved:hamburg-{{ thing.id }}`, because the asset number 0295970 also names the Thing that replaced this station, and that Thing has data of its own.
 
 ## Run it
 

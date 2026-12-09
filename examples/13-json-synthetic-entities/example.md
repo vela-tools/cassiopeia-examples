@@ -30,14 +30,10 @@ Nothing here is directly usable as an entity ID, coordinate pair, or foreign key
 
 ## A coordinate function
 
-The `coordinates` field is a labelled degrees-minutes-seconds pair, `27°59′17″N 86°55′30″E`, rather than decimal longitude and latitude. The `dms_point` mapping function parses both axes, applies the hemisphere signs, and returns an RFC 7946 GeoJSON `Point` in longitude-latitude order (clause 3.1.1). The `point` transformation then uses it for the `GeoProperty`:
+The `coordinates` field is a labelled degrees-minutes-seconds pair, `27°59′17″N 86°55′30″E`, rather than decimal longitude and latitude. The `dms_point` template function parses both axes, applies the hemisphere signs, and returns an RFC 7946 GeoJSON `Point` in longitude-latitude order (clause 3.1.1) as JSON text. A `GeoProperty` reads its `value` as a geometry, and JSON text that spells a geometry is one:
 
 ```json5
-location: {
-    source: "{{ dms_point(value=coordinates) }}",
-    type: "GeoProperty",
-    transformation: "point",
-},
+location: { type: "GeoProperty", value: "{{ dms_point(value=coordinates) }}" },
 ```
 
 The function accepts typographic primes (`′`, `″`) as well as ASCII apostrophes and quotes. Minutes and seconds may be omitted, and a trailing footnote marker is ignored, so `27°42′12″N 88°08′51″E *` parses cleanly. `dms_point` is available to any mapping, alongside `geohash`.
@@ -48,48 +44,38 @@ The function accepts typographic primes (`′`, `″`) as well as ASCII apostrop
 
 ```json5
 parentMountain: {
-    source: "{% if parent_mountain is matching(pat='[A-Za-z]') %}{{ parent_mountain }}{% endif %}",
     type: "Relationship",
-    target: {
-        entity: "Mountain",
-    },
+    object: "{% if parent_mountain is matching(pat='[A-Za-z]') %}urn:ngsi-ld:Mountain:{{ parent_mountain | ascii_id }}{% endif %}",
+    objectType: "Mountain",
 },
 ```
 
-Both sides use the mountain's primary name. The identity takes the first comma-separated item from `mountain_names`, and wherever `parent_mountain` spells the parent the same way, its guarded relationship produces the same cleaned URN. Lhotse therefore points to `urn:ngsi-ld:Mountain:MountEverest`, the ID minted for Everest. The highest summits use an em dash for no parent, and the guard omits their relationship instead of creating a placeholder.
+Both sides use the mountain's primary name, cleaned into an identifier segment by the [`ascii_id`](https://vela-tools.github.io/cassiopeia/docs/guides/templates#identifier-segments) filter. The `id` takes the first comma-separated item from `mountain_names`, and wherever `parent_mountain` spells the parent the same way, its relationship produces the same cleaned URN. Lhotse therefore points to `urn:ngsi-ld:Mountain:MountEverest`, the ID minted for Everest. The highest summits use an em dash for no parent. The guard wraps the whole identifier, prefix included, so for them the `object` resolves to nothing and Cassiopeia omits the relationship instead of creating a placeholder.
 
 That match holds for 109 of the 119 parents, and only because the dataset spells them consistently. The other ten point at IDs no entity carries. Four mountains name `Dhaulagiri` and two name `Annapurna`, while the parents themselves are listed as `Dhaulagiri I` and `Annapurna I`. Talung names `Kabru`, and only `Kabru North` is listed. The Crown names `Skil Brum ( K2 )`, which cleans to `SkilBrumK2` rather than the `SkilBrum` the mountain itself gets. Jengish Chokusu and Labuche Kang III name `Ismail Samani Peak` and `Labuche Himalaya`, which are not in the list at all. Cassiopeia writes each relationship as the source states it, since a relationship's target does not have to exist in the same output. Joining two fields by name is only as reliable as the spelling the two fields share.
 
 ## Synthetic entities
 
-The two entity types meet through `country_or_region`, a comma-separated list such as `Nepal, China`. One mapping declaration uses it in two ways:
+The two entity types meet through `country_or_region`, a comma-separated list such as `Nepal, China`. Two entity templates read it, and each reads the same mountain record:
 
 ```json5
-hasCountry: {
-    source: "{{ country_or_region }}",
-    type: "ListRelationship",
-    target: {
-        entity: "Country",
-    },
-    syntheticEntity: {
-        dataModel: "Country",
-        identity: {
-            entityName: "{{ this[0] }}",
-        },
-        attributes: {
-            name: {
-                source: "{{ this[0] }}",
-                type: "Property",
-                transformation: "string",
-            },
-        },
-    },
+mountain: {
+    // ...
+    hasCountry: { type: "ListRelationship", objectList: "{{ ids.country }}", objectType: "Country" },
+},
+country: {
+    each: "{{ country_or_region | tokens }}",
+    id: "urn:ngsi-ld:Country:{{ item }}",
+    type: "Country",
+    name: { value: "{{ item }}" },
 },
 ```
 
-`ListRelationship` splits the field into tokens and creates one country link per token. This works here because every country name is one word. A string list also splits on whitespace, so `United States` would incorrectly become two countries. Each token is passed to the synthetic mapping as its record and read with `this[0]`. The synthetic entity uses the same URN as the relationship and gives the country a body, even though no country dataset exists.
+The `country` template has an `each`, so it produces one entity per item of the list, and every template of it reads the current item as `{{ item }}`. The [`tokens`](https://vela-tools.github.io/cassiopeia/docs/guides/templates#tokens) filter splits the field on whitespace and commas, so `Nepal, China` gives the items `Nepal` and `China`. This works here because every country name is one word: `tokens` also splits on whitespace, so `United States` would incorrectly become two countries.
 
-Because the country URN comes from its name, every mountain that names `Nepal` points to `urn:ngsi-ld:Country:Nepal`. The many synthetic fragments for Nepal merge into one entity. The 120 mountains name eight countries, so eight `Country` entities are written.
+The mountain links to them without repeating the `id` template. A template reads the identifier the record gives another entity template as `{{ ids.<label> }}`, and for a template with `each` that is the list of its items' identifiers, in item order. The `hasCountry` relationship therefore holds one object per country, and each object is the identifier of an entity the same record produces, even though no country dataset exists. See [Link the entities of a record](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#link-the-entities-of-a-record) and [Produce one entity per item](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#produce-one-entity-per-item).
+
+Because the country URN comes from its name, every mountain that names `Nepal` produces the entity `urn:ngsi-ld:Country:Nepal`. The many fragments for Nepal merge into one entity. The 120 mountains name eight countries, so eight `Country` entities are written.
 
 ## The manifest
 

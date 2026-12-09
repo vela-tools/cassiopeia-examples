@@ -33,22 +33,22 @@ node	14074793302	46.0472699	14.4975925	charging_station	Lj - Snežniška
 node	1292047961	46.0457409	14.5061968	bicycle_rental	Bicikelj - Grudnovo nabrežje
 ```
 
-`amenity` comes from OpenStreetMap's fixed [`amenity` key vocabulary](https://wiki.openstreetmap.org/wiki/Key:amenity), while `name` is often empty free text. The `@type`, `@id`, `@lat`, and `@lon` headers are not valid template identifiers, so the mapping uses the `this['...']` bracket form from the [messy-headers example](../06-csv-messy-headers/example.md). `@type` can be `node`, `way`, or `relation`, and an OSM ID is unique only within one type, so the identity combines both fields.
+`amenity` comes from OpenStreetMap's fixed [`amenity` key vocabulary](https://wiki.openstreetmap.org/wiki/Key:amenity), while `name` is often empty free text. The `@type`, `@id`, `@lat`, and `@lon` headers are not valid template identifiers, so the mapping uses the `this['...']` bracket form from the [messy-headers example](../06-csv-messy-headers/example.md). `@type` can be `node`, `way`, or `relation`, and an OSM ID is unique only within one type, so the `id` combines both fields.
 
 ## The VocabProperty
 
-A `VocabProperty` stores a vocabulary IRI (ETSI GS CIM 009 v1.9.1 clause 4.5.20). It serializes with a `vocab` member, which must be an absolute IRI. A value that is not one is dropped, the run warns under `extractor-iri-unreadable`, and the entity is still written. This type suits categories, statuses, and other terms defined by a controlled vocabulary.
+A `VocabProperty` stores a vocabulary IRI (ETSI GS CIM 009 v1.9.1 clause 4.5.20). It serializes with a `vocab` member, which holds a term, a compact IRI, or an absolute IRI that the `@context` turns into one; this example writes absolute IRIs. A value that is none of these, such as text with whitespace, drops the attribute, the run warns under `extractor-vocab-unreadable`, and the entity is still written. This type suits categories, statuses, and other terms defined by a controlled vocabulary.
 
-The difference from a plain `Property` is the identifier. A `Property` holding `"charging_station"` contains only a literal string, so differently spelled values do not automatically match. A `VocabProperty` holding `https://wiki.openstreetmap.org/wiki/Tag:amenity=charging_station` identifies the term globally. The mapping builds that IRI by inserting the source value into the term's canonical URL:
+The difference from a plain `Property` is the identifier. A `Property` holding `"charging_station"` contains only a literal string, so differently spelled values do not automatically match. A `VocabProperty` holding `https://wiki.openstreetmap.org/wiki/Tag:amenity=charging_station` identifies the term globally. The mapping builds that IRI by inserting the source value into the term's canonical URL in `vocab`:
 
 ```json5
 category: {
-    source: "https://wiki.openstreetmap.org/wiki/Tag:amenity={{ amenity }}",
     type: "VocabProperty",
+    vocab: "https://wiki.openstreetmap.org/wiki/Tag:amenity={{ amenity }}",
 },
 ```
 
-No `transformation` is needed: a `VocabProperty` defaults to `iri`, which checks that the value is an absolute IRI and writes it in its normal form, and these OpenStreetMap URLs are already normal, so they come out unchanged. Only `iri` or `urn` can be declared on a `VocabProperty`. The result goes to `vocab`: `fuel` yields `.../Tag:amenity=fuel`, `taxi` yields `.../Tag:amenity=taxi`, and so on.
+`vocab` is a URI template, so a value inserted into its literal text is percent-encoded, as in an identifier: `amenity=ice cream` would give `amenity=ice%20cream`. The six amenity values here are lowercase words and underscores, so they come out unchanged, and the value is written as the template resolves it. `fuel` yields `.../Tag:amenity=fuel`, `taxi` yields `.../Tag:amenity=taxi`, and so on. Adding `as: "iri"` would also require an absolute IRI and write it in its normal form; it is not needed for these OpenStreetMap URLs, which are already normal.
 
 ## Write the mapping
 
@@ -56,34 +56,36 @@ The complete mapping is in [amenity.json5](amenity.json5):
 
 ```json5
 {
-    version: "v4",
-    dataModel: "UrbanMobilityPoint",
-    identity: {
-        entityName: "{{ this['@type'] }}-{{ this['@id'] }}",
-    },
-    attributes: {
-        name: {
-            source: "{{ name }}",
-            type: "Property",
-            transformation: "string",
-        },
-        category: {
-            source: "https://wiki.openstreetmap.org/wiki/Tag:amenity={{ amenity }}",
-            type: "VocabProperty",
-        },
-        location: {
-            source: [
-                "{{ this['@lon'] }}",
-                "{{ this['@lat'] }}",
-            ],
-            type: "GeoProperty",
-            transformation: "point",
+    version: "v5",
+    entities: {
+        urbanMobilityPoint: {
+            // Overpass emits the element type and id in columns headed "@type" and "@id". An OSM id is unique
+            // only within a type (a node and a way can carry the same id), so the identity pairs the two to
+            // stay unique across the nwr query. "@" is not a valid template identifier, so both are read
+            // through the this['...'] bracket form.
+            id: "urn:ngsi-ld:UrbanMobilityPoint:{{ this['@type'] }}-{{ this['@id'] }}",
+            type: "UrbanMobilityPoint",
+            name: { value: "{{ name }}" },
+            // The OSM amenity value is a controlled-vocabulary term, not free text. A VocabProperty maps
+            // the term to the canonical IRI that defines it (ETSI GS CIM 009 v1.9.1 clause 4.5.20): each
+            // amenity value expands to its OSM-wiki tag page. The vocab is a URI template that inserts the
+            // term, and the VocabProperty stores the resulting IRI under vocab.
+            category: {
+                type: "VocabProperty",
+                vocab: "https://wiki.openstreetmap.org/wiki/Tag:amenity={{ amenity }}",
+            },
+            // Overpass "out center;" gives way- and relation-mapped features a centroid, carried in the
+            // @lat/@lon columns alongside the node coordinates.
+            location: {
+                type: "GeoProperty",
+                value: { type: "Point", coordinates: ["{{ this['@lon'] }}", "{{ this['@lat'] }}"] },
+            },
         },
     },
 }
 ```
 
-The identity combines the OSM element type and ID, so a node and a way with the same ID remain distinct. `name` is an ordinary Property and is omitted when empty. `location` builds a point from `@lon` and `@lat`, in GeoJSON's longitude-first order. `category` is the `VocabProperty`.
+The `id` combines the OSM element type and ID, so a node and a way with the same ID remain distinct. `name` is an ordinary Property and is omitted when empty. `location` builds a point from `@lon` and `@lat`, in GeoJSON's longitude-first order. `category` is the `VocabProperty`.
 
 ## Run it
 

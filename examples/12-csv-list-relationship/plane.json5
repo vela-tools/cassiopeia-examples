@@ -1,32 +1,21 @@
 {
-    version: "v4",
-    dataModel: "dataModel.Aeronautics/AircraftModel",
-    identity: {
-        // The IATA code identifies the model, and is what a route's equipment list references. A few
-        // models carry no IATA code, so the ICAO code is the fallback identity for those. The source
-        // lists several models under some IATA codes; collapse-planes.awk has already merged those
-        // into one row per code, so every row here mints a distinct id.
-        entityName: "{% if this[1] %}{{ this[1] }}{% else %}{{ this[2] }}{% endif %}",
-    },
-    attributes: {
-        name: {
-            source: "{{ this[0] }}",
-            type: "Property",
-            transformation: "string",
-        },
-        // Every IATA aircraft code in this file already fits the model's `^[A-Z0-9]{3}$` pattern, so
-        // it is emitted as text as-is; a purely numeric code such as "747" becomes the string "747".
-        codeIATA: {
-            source: "{% if this[1] %}{{ this[1] }}{% endif %}",
-            type: "Property",
-            transformation: "string",
-        },
-        // The ICAO code is only kept when it fits the model's pattern; several entries do not, and a
-        // merged row whose models disagree on their ICAO code carries none.
-        codeICAO: {
-            source: "{% if this[2] is string and this[2] is matching(pat='^[A-Z][A-Z0-9]{3}$') %}{{ this[2] }}{% endif %}",
-            type: "Property",
-            transformation: "string",
+    version: "v5",
+    entities: {
+        aircraftModel: {
+            // The IATA code identifies the model, and is what a route's equipment list references. A few
+            // models carry no IATA code, so the ICAO code is the fallback identity for those. The source
+            // lists several models under some IATA codes; collapse-planes.awk has already merged those
+            // into one row per code, so every row here mints a distinct id.
+            id: "urn:ngsi-ld:AircraftModel:{% if this[1] %}{{ this[1] }}{% else %}{{ this[2] }}{% endif %}",
+            dataModel: "dataModel.Aeronautics/AircraftModel",
+            name: { value: "{{ this[0] }}" },
+            // Every IATA aircraft code in this file already fits the model's `^[A-Z0-9]{3}$` pattern. The
+            // CSV reader reads a purely numeric code such as 747 as a number, and the model requires text,
+            // so `as: "string"` writes it as the string "747".
+            codeIATA: { value: "{{ this[1] }}", as: "string" },
+            // The ICAO code is only kept when it fits the model's pattern; several entries do not, and a
+            // merged row whose models disagree on their ICAO code carries none.
+            codeICAO: { value: "{% if this[2] is string and this[2] is matching(pat='^[A-Z][A-Z0-9]{3}$') %}{{ this[2] }}{% endif %}" },
         },
     },
 }

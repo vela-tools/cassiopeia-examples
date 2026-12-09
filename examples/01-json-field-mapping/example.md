@@ -1,6 +1,6 @@
 # Mapping JSON fields into entities
 
-A JSON array of chemical elements becomes NGSI-LD `ChemicalElement` entities. Because each symbol is unique, it can serve as the entity ID. Most attributes are copied unchanged; one transformation turns the atomic number from text into a number. The [next example](../02-json-id-collision/example.md) shows what happens when the obvious identity is not unique.
+A JSON array of chemical elements becomes NGSI-LD `ChemicalElement` entities. Because each symbol is unique, it can serve as the entity ID. Every attribute is copied from a field, and each keeps the JSON type its source value has, so the atomic number stays a number. The [next example](../02-json-id-collision/example.md) shows what happens when the obvious identity is not unique.
 
 ## Get the data
 
@@ -38,12 +38,12 @@ The source contains more fields than the example uses. A mapping reads the field
 Every record needs an ID that remains stable when the same element appears again. That choice controls which records Cassiopeia treats as one entity. Here it is straightforward: the chemical symbol is unique across the table.
 
 ```json5
-identity: {
-    entityName: "{{ symbol }}",
-}
+id: "urn:ngsi-ld:ChemicalElement:{{ symbol }}",
 ```
 
-Cassiopeia combines the name with the `ChemicalElement` model to produce an ID such as `urn:ngsi-ld:ChemicalElement:H`. Since symbols do not repeat, every input record gets its own entity. If a dataset has no unique field ready to use, the identity must be assembled from several fields. That is where collisions can start, as the [next example](../02-json-id-collision/example.md) shows.
+The `id` is a URI template: literal text with `{{ symbol }}` standing where the record's value goes. For the first record it produces `urn:ngsi-ld:ChemicalElement:H`. Cassiopeia percent-encodes every value it inserts into literal text, so a value can never add a path segment, a query, or a fragment to the identifier (ETSI GS CIM 009 v1.9.1 clause 4.5.1). Symbols are plain letters, so they pass through unchanged. See [Choose the entity identity](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#choose-the-entity-identity) and [URI templates](https://vela-tools.github.io/cassiopeia/docs/guides/templates#uri-templates) for the rules.
+
+Since symbols do not repeat, every input record gets its own entity. If a dataset has no unique field ready to use, the identity must be assembled from several fields. That is where collisions can start, as the [next example](../02-json-id-collision/example.md) shows.
 
 ## Write the mapping
 
@@ -51,34 +51,27 @@ Open [element.json5](element.json5) for the full mapping:
 
 ```json5
 {
-    version: "v4",
-    dataModel: "ChemicalElement",
-    identity: {
-        // The symbol is unique in this dataset, so it is enough to identify the entity.
-        entityName: "{{ symbol }}",
-    },
-    attributes: {
-        name: {
-            source: "{{ name }}",
-        },
-        atomicNumber: {
-            source: "{{ atomicNumber }}",
-            // The source looks numeric, but direct copies stay text. This transformation makes it a number.
-            transformation: "integer",
-        },
-        group: {
-            source: "{{ groupBlock }}",
-        },
-        standardState: {
-            source: "{{ standardState }}",
+    version: "v5",
+    entities: {
+        chemicalElement: {
+            // The symbol is unique in this dataset, so it is enough to identify the entity.
+            id: "urn:ngsi-ld:ChemicalElement:{{ symbol }}",
+            type: "ChemicalElement",
+            name: { value: "{{ name }}" },
+            // The source holds a JSON number, and a plain reference keeps its type, so this needs no `as`.
+            atomicNumber: { value: "{{ atomicNumber }}" },
+            group: { value: "{{ groupBlock }}" },
+            standardState: { value: "{{ standardState }}" },
         },
     },
 }
 ```
 
-Each attribute names a target field and a `source` expression. `name`, `group`, and `standardState` have no explicit type or transformation, so they become text `Property` attributes. `group` also shows that source and target names do not have to match: it reads `groupBlock` and writes `group`.
+A mapping declares `version: "v5"` and an `entities` object. Each entry of `entities` is an entity template, written the way the entity looks. The key, `chemicalElement` here, only names the template inside the file and is never written to the output. Cassiopeia applies every template to every record, so this mapping produces one entity per element.
 
-A direct copy produces text, even when the source value looks numeric. Without a transformation, `atomicNumber` would be the string `"1"` instead of the number `1`. The `integer` transformation parses it before Cassiopeia creates the attribute. Other transformations handle decimal values (`float`), flags (`boolean`), and geometries such as `point`, used in the [next example](../02-json-id-collision/example.md).
+The template starts with `id`, the identifier described above, and `type`, the entity's type: `ChemicalElement`. A type that belongs to a published Smart Data Model is named with `dataModel` instead, as the [GeoJSON example](../03-geojson-smart-data-model/example.md) shows. Every other key is an attribute. The key is the attribute name, and the object is its declaration. `value` holds a template that reads a field of the record, and an attribute without a `type` of its own is a `Property`. `name` and `standardState` copy the field of the same name. `group` shows that source and attribute names do not have to match: it reads `groupBlock` and writes `group`. See [Map an attribute](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#map-an-attribute) for the other attribute types.
+
+A template that holds nothing but a field reference keeps the JSON type of the value. `atomicNumber` is a number in the source, so the attribute holds the number `1`, not the text `"1"`, and the mapping has nothing to convert. Add `as` when the source value is not yet what the attribute should hold. `as: "number"` reads text such as `"21.5"` as a number, and `as: "string"` writes a number as text. The [CSV example with messy headers](../06-csv-messy-headers/example.md) uses `as: "number"` for a file whose decimals use a comma. [Convert values](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#convert-values) lists every reading.
 
 ## Run it
 

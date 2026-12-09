@@ -77,35 +77,26 @@ The third is to pick by what the Datastream is. A mapping over many gauges can l
 
 ```json5
 waterLevel: {
-    source: "{% set_global value = '' %}{% for key, reading in readings %}{% if reading.observedProperty.name == 'W' and reading.result is defined and reading.result >= 0 %}{% if value == '' or reading.datastream.properties.type != 'TH_PEGELDATEN_1D' %}{% set_global value = reading.result / 100 %}{% endif %}{% endif %}{% endfor %}{{ value }}",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "MTR",
-        },
-        observedAt: {
-            source: "{% set_global time = '' %}{% for key, reading in readings %}{% if reading.observedProperty.name == 'W' and reading.result is defined and reading.result >= 0 %}{% if time == '' or reading.datastream.properties.type != 'TH_PEGELDATEN_1D' %}{% set_global time = reading.time %}{% endif %}{% endif %}{% endfor %}{{ time }}",
-            transformation: "datetime",
-        },
-    },
-}
+    value: "{% set_global value = '' %}{% for key, reading in readings %}{% if reading.observedProperty.name == 'W' and reading.result is defined and reading.result >= 0 %}{% if value == '' or reading.datastream.properties.type != 'TH_PEGELDATEN_1D' %}{% set_global value = reading.result / 100 %}{% endif %}{% endif %}{% endfor %}{{ value }}",
+    as: "number",
+    observedAt: "{% set_global time = '' %}{% for key, reading in readings %}{% if reading.observedProperty.name == 'W' and reading.result is defined and reading.result >= 0 %}{% if time == '' or reading.datastream.properties.type != 'TH_PEGELDATEN_1D' %}{% set_global time = reading.time %}{% endif %}{% endif %}{% endfor %}{{ time }}",
+    unitCode: "MTR",
+},
 ```
 
-`{% for key, reading in readings %}` visits every reading of the record. The outer test keeps a water level with a usable result: one the server served, and not below the model's minimum of 0. The inner test takes the first such reading, and lets any reading that is not a daily value replace it. A gauge with a 15-minute or a LoRa reading therefore gives that reading, and a gauge that serves daily values only gives its daily value. Tera's plain `set` would not carry the choice out of the loop, so the mapping uses `set_global`. `observedAt` repeats the same choice, so the time written is the time of the value written. `flow` does the same for `Q`.
+`{% for key, reading in readings %}` visits every reading of the record. The outer test keeps a water level with a usable result: one the server served, and not below the model's minimum of 0. The inner test takes the first such reading, and lets any reading that is not a daily value replace it. A gauge with a 15-minute or a LoRa reading therefore gives that reading, and a gauge that serves daily values only gives its daily value. Tera's plain `set` would not carry the choice out of the loop, so the mapping uses `set_global`. A loop renders text, not one expression, so the value does not keep its type as the quotient of [example 43](../43-sensorthings-latest-read/example.md) does, and `as: "number"` reads the text as a number (see [Convert values](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#convert-values)). `observedAt` repeats the same choice, so the time written is the time of the value written. `flow` does the same for `Q`.
 
 `dateObserved`, which `WaterObserved` requires, takes the newest time among all of the gauge's readings, by the same kind of loop. Every reading's `time` is a UTC instant in the same format, so the times compare correctly as text.
 
 ## A gauge without readings
 
-One gauge, set up a few days before this was written, had Datastreams and no Observation in any of them. A latest read still gives it a record, without `readings`. An entity built from that record would have no `dateObserved` and would fail validation, so the identity is guarded:
+One gauge, set up a few days before this was written, had Datastreams and no Observation in any of them. A latest read still gives it a record, without `readings`. An entity built from that record would have no `dateObserved` and would fail validation, so the identifier is guarded:
 
 ```json5
-identity: {
-    entityName: "{% if readings %}thueringen-{{ thing.properties.station_id }}{% endif %}",
-}
+id: "{% if readings %}urn:ngsi-ld:WaterObserved:thueringen-{{ thing.properties.station_id }}{% endif %}",
 ```
 
-A record without readings resolves to no identity, so the run skips it and counts it once under `expander-id-absent`.
+The guard wraps the whole identifier rather than the station number alone, because the bare prefix `urn:ngsi-ld:WaterObserved:` is no identifier. A record without readings renders nothing, and an `id` that resolves to nothing produces no entity, so the run skips the record and counts it once under `expander-id-absent`. Every value a template with tags prints is percent-encoded, as in [URI templates](https://vela-tools.github.io/cassiopeia/docs/guides/templates#uri-templates).
 
 ## Run it
 

@@ -1,51 +1,27 @@
 {
-    version: "v4",
-    dataModel: "dataModel.Weather/WeatherObserved",
-    identity: {
-        entityName: "{{ geohash(lat=latitude, lon=longitude) }}",
-    },
-    attributes: {
-        location: {
-            source: [
-                "{{ longitude }}",
-                "{{ latitude }}",
-            ],
-            type: "GeoProperty",
-            transformation: "point",
-        },
-        dateObserved: {
-            source: "{{ referenceTime }}",
-            type: "Property",
-            transformation: "datetime",
-        },
-        temperature: {
-            source: "{% if temperature is defined %}{{ temperature | float - 273.15 }}{% endif %}",
-            type: "Property",
-            transformation: "float",
-            properties: {
-                unitCode: {
-                    source: "CEL",
-                },
+    version: "v5",
+    entities: {
+        weatherObserved: {
+            id: "urn:ngsi-ld:WeatherObserved:{{ geohash(lat=latitude, lon=longitude) }}",
+            dataModel: "dataModel.Weather/WeatherObserved",
+            location: {
+                type: "GeoProperty",
+                value: { type: "Point", coordinates: ["{{ longitude }}", "{{ latitude }}"] },
             },
-        },
-        windSpeed: {
-            source: "{% if wind_u is defined %}{{ wind_speed(u=wind_u, v=wind_v) }}{% endif %}",
-            type: "Property",
-            transformation: "float",
-            properties: {
-                unitCode: {
-                    source: "MTS",
-                },
+            dateObserved: { value: "{{ referenceTime }}", valueType: "DateTime" },
+            temperature: {
+                value: "{% if temperature is defined %}{{ temperature | float - 273.15 }}{% endif %}",
+                unitCode: "CEL",
             },
-        },
-        windDirection: {
-            source: "{% if wind_u is defined %}{{ wind_direction(u=wind_u, v=wind_v) }}{% endif %}",
-            type: "Property",
-            transformation: "integer",
-            properties: {
-                unitCode: {
-                    source: "DD",
-                },
+            windSpeed: {
+                value: "{% if wind_u is defined %}{{ wind_speed(u=wind_u, v=wind_v) }}{% endif %}",
+                unitCode: "MTS",
+            },
+            // The bearing has a fraction; `as: "integer"` writes whole degrees.
+            windDirection: {
+                value: "{% if wind_u is defined %}{{ wind_direction(u=wind_u, v=wind_v) }}{% endif %}",
+                as: "integer",
+                unitCode: "DD",
             },
         },
     },

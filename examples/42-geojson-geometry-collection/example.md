@@ -156,27 +156,23 @@ The marker is the right `location` for a map pin and for a `near` geo-query, and
 
 ```json5
 location: {
-    source: "{{ geometry.geometries | default(value=[geometry]) | first }}",
     type: "GeoProperty",
-    transformation: "point",
+    value: "{{ geometry.geometries | default(value=[geometry]) | first }}",
+    geometry: { type: "Point" },
 },
 ```
 
-`geometry.geometries` is the collection's member list and `first` takes its first entry. The lone Point has no `geometries`, so `default` stands in a list holding the geometry itself, and `first` takes that. The template is one expression, so its value keeps its type and reaches the `point` transformation as a GeoJSON object, which the transformation checks is a `Point`.
+`geometry.geometries` is the collection's member list and `first` takes its first entry. The lone Point has no `geometries`, so `default` stands in a list holding the geometry itself, and `first` takes that. The template is one expression, so its value keeps its type and reaches the GeoProperty as a GeoJSON object, and the `geometry` directive requires it to be a `Point` (see [Convert between geometry types](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#convert-between-geometry-types)).
 
 ## Keeping the whole collection
 
-The marker alone loses the closed road. A Property, unlike a GeoProperty, may hold any JSON value, so a Property with `transformation: "geometry"` keeps the collection as its GeoJSON object:
+The marker alone loses the closed road. A Property, unlike a GeoProperty, may hold any JSON value, so a Property with `as: "geometry"` keeps the collection as its GeoJSON object:
 
 ```json5
-sourceGeometry: {
-    source: "{{ geometry }}",
-    type: "Property",
-    transformation: "geometry",
-},
+sourceGeometry: { value: "{{ geometry }}", as: "geometry" },
 ```
 
-The `geometry` transformation still reads every member as a geometry of its own: a member that is no valid geometry, or whose positions fall outside WGS 84, drops the attribute with a warning, and the attribute's `geometry` block applies its `winding` and `altitude` choices to each member. The lone Point is kept as the Point it is.
+The `geometry` reading still checks every member as a geometry of its own: a member that is no valid geometry, or whose positions fall outside WGS 84, drops the attribute with a warning, and a `geometry` directive on the attribute would apply its `winding` and `altitude` choices to each member. The lone Point is kept as the Point it is.
 
 A broker stores this value as JSON and nothing more. It does not index it as a geometry, so geo-queries look at `location` alone. Keep the collection for consumers that draw or analyse the closure, and let the GeoProperty answer the queries.
 
@@ -197,10 +193,7 @@ The check sees numbers outside the range of degrees, not a wrong coordinate syst
 A feature's own members say what the roadwork is. GeoServer states when it answered once, in the collection's `timeStamp`, rather than on every feature. Cassiopeia gives every feature's record the members of its `FeatureCollection` other than `type` and `features` under `featureCollection`, so each Munich roadwork reads the time of the response it came in:
 
 ```json5
-dateObserved: {
-    source: "{{ featureCollection.timeStamp }}",
-    transformation: "datetime",
-},
+dateObserved: { value: "{{ featureCollection.timeStamp }}", valueType: "DateTime" },
 ```
 
 Every Munich entity of one run gets the same `dateObserved`, the moment the list was true. Berlin has no such member and dates each record itself, by when the VIZ last stored it, which the Berlin mapping writes as `dateModified`. A Berlin feature's record has an empty `featureCollection`, because its collection carries nothing beyond its features.
@@ -229,44 +222,37 @@ The manifest maps each city's file with its own mapping, and both produce `RoadW
 }
 ```
 
-The Berlin mapping, in [berlin.json5](berlin.json5), keys each roadwork by the VIZ's number, which carries its year after a slash, as in `285/2026`. A slash in an entity's ID would split it in a broker's URL path, so `replace` turns it into a hyphen:
+The Berlin mapping, in [berlin.json5](berlin.json5), keys each roadwork by the VIZ's number, which carries its year after a slash, as in `285/2026`. A slash inserted into an identifier is percent-encoded as `%2F`, so `replace` turns it into a hyphen and the identifier stays a plain segment:
 
 ```json5
 {
-    version: "v4",
-    dataModel: "RoadWork",
-    identity: {
-        entityName: "berlin-{{ properties.id | replace(from='/', to='-') }}",
-    },
-    attributes: {
-        category: {
-            source: "{{ properties.subtype }}",
-        },
-        street: {
-            source: "{{ properties.street }}",
-        },
-        section: {
-            source: "{{ properties.section }}",
-        },
-        description: {
-            source: "{{ properties.content }}",
-        },
-        restriction: {
-            source: "{{ properties.severity }}",
-        },
-        dateModified: {
-            source: "{{ properties.tstore }}",
-            transformation: "datetime",
-        },
-        location: {
-            source: "{{ geometry.geometries | default(value=[geometry]) | first }}",
-            type: "GeoProperty",
-            transformation: "point",
-        },
-        sourceGeometry: {
-            source: "{{ geometry }}",
-            type: "Property",
-            transformation: "geometry",
+    version: "v5",
+    entities: {
+        roadWork: {
+            // The VIZ numbers each roadwork within its year, as in "285/2026". A slash would be percent-encoded
+            // in the identifier, so it becomes a hyphen.
+            id: "urn:ngsi-ld:RoadWork:berlin-{{ properties.id | replace(from='/', to='-') }}",
+            type: "RoadWork",
+            category: { value: "{{ properties.subtype }}" },
+            street: { value: "{{ properties.street }}" },
+            section: { value: "{{ properties.section }}" },
+            description: { value: "{{ properties.content }}" },
+            restriction: { value: "{{ properties.severity }}" },
+            // Berlin dates each record by when the VIZ last stored it.
+            dateModified: { value: "{{ properties.tstore }}", valueType: "DateTime" },
+            // A roadwork is a GeometryCollection of a Point, the marker a map shows, followed by the
+            // LineStrings of the road it closes. NGSI-LD admits no GeometryCollection as a GeoProperty
+            // value (ETSI GS CIM 009 v1.9.1 clause 4.7.1), and `convert: "flatten"` refuses one that
+            // mixes dimensions, so the GeoProperty takes the Point. A roadwork stored as a lone Point
+            // has no geometries, and the default reads it as a collection of one.
+            location: {
+                type: "GeoProperty",
+                value: "{{ geometry.geometries | default(value=[geometry]) | first }}",
+                geometry: { type: "Point" },
+            },
+            // A Property's value may be any JSON object, so a Property keeps the whole collection, with
+            // every member checked as a geometry of its own.
+            sourceGeometry: { value: "{{ geometry }}", as: "geometry" },
         },
     },
 }
@@ -276,37 +262,27 @@ The Munich mapping, in [munich.json5](munich.json5), keys each roadwork by the n
 
 ```json5
 {
-    version: "v4",
-    dataModel: "RoadWork",
-    identity: {
-        entityName: "munich-{{ id | split(pat='.') | last }}",
-    },
-    attributes: {
-        category: {
-            source: "{{ properties.art }}",
-        },
-        street: {
-            source: "{{ properties.strasse_hausnr }}",
-        },
-        description: {
-            source: "{{ properties.beschreibung }}",
-        },
-        restriction: {
-            source: "{{ properties.beeintraechtigung }}",
-        },
-        location: {
-            source: "{{ geometry }}",
-            type: "GeoProperty",
-        },
-        dateObserved: {
-            source: "{{ featureCollection.timeStamp }}",
-            transformation: "datetime",
+    version: "v5",
+    entities: {
+        roadWork: {
+            // GeoServer names each feature after its layer and a number, as in "baustellen_opendata.4". The
+            // number keys the roadwork.
+            id: "urn:ngsi-ld:RoadWork:munich-{{ id | split(pat='.') | last }}",
+            type: "RoadWork",
+            category: { value: "{{ properties.art }}" },
+            street: { value: "{{ properties.strasse_hausnr }}" },
+            description: { value: "{{ properties.beschreibung }}" },
+            restriction: { value: "{{ properties.beeintraechtigung }}" },
+            location: { type: "GeoProperty", value: "{{ geometry }}" },
+            // GeoServer stamps the whole response once, in the collection's timeStamp, and every
+            // feature's record carries the collection's members under featureCollection.
+            dateObserved: { value: "{{ featureCollection.timeStamp }}", valueType: "DateTime" },
         },
     },
 }
 ```
 
-A Munich geometry is already a `Polygon` or a `MultiPolygon`, so the default `geometry` transformation keeps its type and its positions. It does not keep their order: RFC 7946 clause 3.1.6 asks for counterclockwise exterior rings and clockwise holes, and most Munich rings arrive the other way round, so the default `winding: "rfc7946"` writes them rewound. `winding: "keep"` in the attribute's `geometry` block would write them as the server sent them.
+A Munich geometry is already a `Polygon` or a `MultiPolygon`, so the GeoProperty keeps its type and its positions. It does not keep their order: RFC 7946 clause 3.1.6 asks for counterclockwise exterior rings and clockwise holes, and most Munich rings arrive the other way round, so the default `winding: "rfc7946"` writes them rewound. `winding: "keep"` in a `geometry` directive on the attribute would write them as the server sent them.
 
 ## Run it
 

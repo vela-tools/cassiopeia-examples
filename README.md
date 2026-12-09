@@ -94,7 +94,7 @@ The order is a reading order: each example builds on the ones before it. Start a
 
 <img src="https://img.shields.io/badge/format-json-d97706" alt="format: json" height="20" align="right"> **[JSON field mapping](examples/01-json-field-mapping/example.md)** → `ChemicalElement`
 
-Map a JSON array to ChemicalElement entities and type one copied field as a number.
+Map a JSON array to ChemicalElement entities and keep each copied field in its JSON type.
 
 <img src="https://img.shields.io/badge/format-json-d97706" alt="format: json" height="20" align="right"> **[ID collisions](examples/02-json-id-collision/example.md)** → `City`
 

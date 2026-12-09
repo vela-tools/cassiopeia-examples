@@ -38,14 +38,10 @@ Columns are read as `properties.<NAME>`, while the geometry passes straight thro
 
 ## The geometry, untouched
 
-The shapefile already carries the location, so no coordinate arithmetic is needed. The `geometry` transformation passes the formed geometry into the `GeoProperty` unchanged:
+The shapefile already carries the location, so no coordinate arithmetic is needed. A `GeoProperty` reads its `value` as a geometry, so the template `{{ geometry }}` passes the formed geometry into the attribute unchanged:
 
 ```json5
-location: {
-    source: "{{ geometry }}",
-    type: "GeoProperty",
-    transformation: "geometry",
-},
+location: { type: "GeoProperty", value: "{{ geometry }}" },
 ```
 
 If the source used a projected coordinate system, ingest would reproject it to WGS84 first. This file is already WGS84, so its coordinates remain unchanged.
@@ -56,9 +52,7 @@ The index uses many short codes. The mapping turns each code into a stable, read
 
 ```json5
 harbourType: {
-    source: "{% if properties.HARBORTYPE == 'CN' %}{% set label = 'coastalNatural' %}{% elif properties.HARBORTYPE == 'CB' %}{% set label = 'coastalBreakwater' %}{% elif properties.HARBORTYPE == 'CT' %}{% set label = 'coastalTideGate' %}{% elif properties.HARBORTYPE == 'LC' %}{% set label = 'lakeOrCanal' %}{% elif properties.HARBORTYPE == 'OR' %}{% set label = 'openRoadstead' %}{% elif properties.HARBORTYPE == 'RB' %}{% set label = 'riverBasin' %}{% elif properties.HARBORTYPE == 'RN' %}{% set label = 'riverNatural' %}{% elif properties.HARBORTYPE == 'RT' %}{% set label = 'riverTideGate' %}{% elif properties.HARBORTYPE == 'TH' %}{% set label = 'typhoonHarbour' %}{% endif %}{% if label is defined %}{{ label }}{% endif %}",
-    type: "Property",
-    transformation: "string",
+    value: "{% if properties.HARBORTYPE == 'CN' %}{% set label = 'coastalNatural' %}{% elif properties.HARBORTYPE == 'CB' %}{% set label = 'coastalBreakwater' %}{% elif properties.HARBORTYPE == 'CT' %}{% set label = 'coastalTideGate' %}{% elif properties.HARBORTYPE == 'LC' %}{% set label = 'lakeOrCanal' %}{% elif properties.HARBORTYPE == 'OR' %}{% set label = 'openRoadstead' %}{% elif properties.HARBORTYPE == 'RB' %}{% set label = 'riverBasin' %}{% elif properties.HARBORTYPE == 'RN' %}{% set label = 'riverNatural' %}{% elif properties.HARBORTYPE == 'RT' %}{% set label = 'riverTideGate' %}{% elif properties.HARBORTYPE == 'TH' %}{% set label = 'typhoonHarbour' %}{% endif %}{% if label is defined %}{{ label }}{% endif %}",
 },
 ```
 
@@ -77,22 +71,14 @@ Each branch only sets `label`, and a single expression prints it behind a guard.
 Two more columns complete the port. Tidal range is measured in metres, so it carries the `MTR` unit code (see the [units example](../14-xml-unit-code/example.md)). The medical-facility column holds `Y` for 2,724 ports, `N` for 90, and nothing for the other 855. The mapping writes `true` for a `Y` and nothing otherwise, so `medicalFacilities` appears only on the ports with a recorded facility, and an `N` gives no attribute rather than `false`:
 
 ```json5
-tidalRange: {
-    source: "{{ properties.TIDE_RANGE }}",
-    type: "Property",
-    transformation: "float",
-    properties: {
-        unitCode: {
-            source: "MTR",
-        },
-    },
-},
+tidalRange: { value: "{{ properties.TIDE_RANGE }}", unitCode: "MTR" },
 medicalFacilities: {
-    source: "{% if properties.MED_FACIL == 'Y' %}true{% endif %}",
-    type: "Property",
-    transformation: "boolean",
+    value: "{% if properties.MED_FACIL == 'Y' %}true{% endif %}",
+    as: "boolean",
 },
 ```
+
+The `.dbf` stores the tidal range as a number, so it is written as one without any `as`. The flag template renders text, so `as: "boolean"` reads that text as the boolean it spells ([Convert values](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#convert-values)).
 
 ## The manifest
 
