@@ -4,6 +4,7 @@ use crate::{
     container_image::ContainerImage,
     container_network::ContainerNetwork,
     environment_variable_name::EnvironmentVariableName,
+    host_cache::HostMount,
     program_name::ProgramName,
     requirements::Requirements,
     run::Run,
@@ -14,16 +15,9 @@ use rustix::process::{getgid, getuid};
 use std::{ffi::OsString, path::Path};
 use strum::Display;
 
-/// Where the container runs read and write the Smart Data Models catalog.
-const CONTAINER_SCHEMAS: &str = "/var/lib/cassiopeia/schemas";
-
 /// Where the example directory is mounted, and the working directory inside the container, so that
 /// a relative path means the same thing in a container as it does on the host.
 const CONTAINER_WORKDIR: &str = "/data";
-
-/// Where a page tells the reader to keep the catalog, matching what [`crate::schema_cache`] resolves
-/// for a reader whose `XDG_CACHE_HOME` is unset.
-const DOCUMENTED_SCHEMA_CACHE: &str = "$HOME/.cache/cassiopeia-examples/schemas";
 
 /// How Cassiopeia is invoked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, ValueEnum, Display)]
@@ -98,9 +92,11 @@ pub fn documented_container_command(run: &Run, requirements: &Requirements, netw
 
     lines.push(format!("--volume \"$PWD:{CONTAINER_WORKDIR}\""));
 
-    if requirements.smart_data_models {
-        lines.push(format!("--volume \"{DOCUMENTED_SCHEMA_CACHE}:{CONTAINER_SCHEMAS}\""));
-    }
+    lines.extend(
+        requirements
+            .host_caches()
+            .map(|cache| format!("--volume \"{}:{}\"", cache.documented_path(), cache.container_path())),
+    );
 
     lines.push(format!("--workdir {CONTAINER_WORKDIR}"));
     lines.push(image.as_str().to_owned());
@@ -112,14 +108,15 @@ pub fn documented_container_command(run: &Run, requirements: &Requirements, netw
 /// The program and arguments to execute for a run, with real values where the documented form
 /// carries shell expansions.
 ///
-/// A schema cache is mounted only when one is given, which is how a run that needs the Smart Data
-/// Models catalog differs from one that does not. A native run inherits the runner's environment, so
-/// only a container run is handed the `environment` variables, each by name.
+/// A host folder is mounted only when one is given, which is how a run that needs the Smart Data
+/// Models catalog, or keeps cursors, differs from one that does not. A native run inherits the
+/// runner's environment, so only a container run is handed the `environment` variables, each by
+/// name.
 pub fn invocation(
     runtime: Runtime,
     directory: &Path,
     arguments: &[CommandLineToken],
-    schema_cache: Option<&Path>,
+    mounts: &[HostMount],
     environment: &[EnvironmentVariableName],
     network: ContainerNetwork,
     image: &ContainerImage,
@@ -158,10 +155,11 @@ pub fn invocation(
             engine_arguments.push(OsString::from("--volume"));
             engine_arguments.push(mount(directory, CONTAINER_WORKDIR));
 
-            if let Some(cache) = schema_cache {
-                engine_arguments.push(OsString::from("--volume"));
-                engine_arguments.push(mount(cache, CONTAINER_SCHEMAS));
-            }
+            engine_arguments.extend(
+                mounts
+                    .iter()
+                    .flat_map(|host| [OsString::from("--volume"), mount(&host.path, host.cache.container_path())]),
+            );
 
             engine_arguments.push(OsString::from("--workdir"));
             engine_arguments.push(OsString::from(CONTAINER_WORKDIR));
@@ -222,13 +220,17 @@ mod tests {
         container_image::ContainerImage,
         container_network::ContainerNetwork,
         environment_variable_name::EnvironmentVariableName,
+        host_cache::{HostCache, HostMount},
         program_name::ProgramName,
         requirements::Requirements,
         run::Run,
         runtime::{Runtime, documented_container_command, documented_native_command, invocation},
     };
     use semver::Version;
-    use std::{ffi::OsString, path::Path};
+    use std::{
+        ffi::OsString,
+        path::{Path, PathBuf},
+    };
 
     fn image() -> ContainerImage {
         ContainerImage::release(&CassiopeiaRelease::from(Version::new(1, 0, 0)))
@@ -283,6 +285,31 @@ mod tests {
     }
 
     #[test]
+    fn a_run_that_keeps_cursors_mounts_the_cursors_volume_after_the_catalog() {
+        let requirements = Requirements {
+            smart_data_models: true,
+            cursors: true,
+            ..Requirements::default()
+        };
+        let documented = documented_container_command(&run(), &requirements, ContainerNetwork::Isolated, &image());
+
+        assert_eq!(
+            documented
+                .find("cassiopeia-examples/schemas:")
+                .zip(documented.find("--volume \"$HOME/.cache/cassiopeia-examples/cursors:/var/lib/cassiopeia/cursors\""))
+                .map(|(schemas, cursors)| schemas < cursors),
+            Some(true)
+        );
+    }
+
+    #[test]
+    fn a_run_without_cursors_mounts_no_cursors_volume() {
+        let documented = documented_container_command(&run(), &Requirements::default(), ContainerNetwork::Isolated, &image());
+
+        assert!(!documented.contains("cursors"));
+    }
+
+    #[test]
     fn a_run_reading_an_environment_variable_documents_it_by_name_before_the_mounts() {
         let requirements = Requirements {
             environment: api_key(),
@@ -312,7 +339,7 @@ mod tests {
             Runtime::Docker,
             Path::new("/tmp/example"),
             &run().args,
-            None,
+            &[],
             &api_key(),
             ContainerNetwork::Isolated,
             &image(),
@@ -327,7 +354,7 @@ mod tests {
             Runtime::Podman,
             Path::new("/tmp/example"),
             &run().args,
-            None,
+            &[],
             &[],
             ContainerNetwork::Isolated,
             &image(),
@@ -343,7 +370,10 @@ mod tests {
             Runtime::Podman,
             Path::new("/tmp/example"),
             &run().args,
-            Some(Path::new("/tmp/cache")),
+            &[HostMount {
+                cache: HostCache::Schemas,
+                path: PathBuf::from("/tmp/cache"),
+            }],
             &[],
             ContainerNetwork::Isolated,
             &image(),
@@ -354,13 +384,36 @@ mod tests {
     }
 
     #[test]
+    fn a_docker_run_that_keeps_cursors_mounts_a_host_folder_over_the_images_cursors_folder() {
+        let built = invocation(
+            Runtime::Docker,
+            Path::new("/tmp/example"),
+            &run().args,
+            &[HostMount {
+                cache: HostCache::Cursors,
+                path: PathBuf::from("/tmp/cursors"),
+            }],
+            &[],
+            ContainerNetwork::Isolated,
+            &image(),
+        );
+
+        assert!(
+            built
+                .arguments
+                .windows(2)
+                .any(|pair| pair[0] == "--volume" && pair[1] == "/tmp/cursors:/var/lib/cassiopeia/cursors")
+        );
+    }
+
+    #[test]
     fn a_broker_run_documents_and_invokes_host_networking() {
         let documented = documented_container_command(&run(), &Requirements::default(), ContainerNetwork::Host, &image());
         let built = invocation(
             Runtime::Docker,
             Path::new("/tmp/example"),
             &run().args,
-            None,
+            &[],
             &[],
             ContainerNetwork::Host,
             &image(),
@@ -384,7 +437,7 @@ mod tests {
             Runtime::Native,
             Path::new("/tmp/example"),
             &run().args,
-            None,
+            &[],
             &api_key(),
             ContainerNetwork::Isolated,
             &image(),

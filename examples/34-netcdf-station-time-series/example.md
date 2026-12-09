@@ -13,7 +13,7 @@ mkdir -p data
 curl --fail --location --output data/buoys.nc "https://coastwatch.pfeg.noaa.gov/erddap/tabledap/cwwcNDBCMet.ncCF?station,longitude,latitude,time,WD,WSPD,GST,BAR,ATMP,DEWP&station=~%2251000%7C51001%7C51002%7C51003%7C51004%7C51101%22&time%3E=2024-06-01T00:00:00Z&time%3C2024-06-02T00:00:00Z"
 ```
 
-The day is 1 June 2024. A day that old comes from NDBC's quality-controlled yearly archive rather than its real-time feed, so the readings are the same every time: 864 observations, 144 from each of the buoys 51000 to 51004 and 51101, in just under forty kilobytes.
+The day is 1 June 2024. A day that old comes from NDBC's quality-controlled yearly archive rather than its real-time feed, so the readings are the same every time: 864 observations, 144 from each of the buoys 51000 to 51004 and 51101, in just under forty kilobytes. If ERDDAP answers `404` with "Currently unknown datasetID", it is reloading the dataset: wait a few minutes and run the command again.
 
 ## Get the schema
 

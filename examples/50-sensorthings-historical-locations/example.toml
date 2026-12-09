@@ -25,4 +25,4 @@ args = [
 [[outputs]]
 file = "out/TrafficFlowObserved.jsonld"
 entities = 1
-contains = ["urn:ngsi-ld:TrafficFlowObserved:hamburg-5564"]
+contains = ["urn:ngsi-ld:TrafficFlowObserved:hamburg-5808"]

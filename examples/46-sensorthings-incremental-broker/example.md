@@ -1,5 +1,8 @@
 # Reading new SensorThings readings into a broker on a schedule
 
+> [!WARNING]
+> At the time of the v1.4.0 release, in December 2026, the Thuringian State Office for Environment, Mining and Nature Conservation had taken its SensorThings server, `https://kshww2.thueringen.de/FROST-Server/v1.1`, offline. Every request is redirected to a notice that access is suspended while the server is patched against a critical PHP vulnerability (CVE-2026-109618 and CVE-2026-109619), and that it will be back shortly. Until it is, a run of this example fails at its first request, and the output quoted on this page is that of an earlier run. Once the server answers again, the example runs as written.
+
 [Example 44](../44-sensorthings-range-read/example.md) read a fixed span before each run, so a run every hour over six hours reads every reading six times. This example reads each reading once. An incremental read keeps a cursor, a small store that records how far it has read each data stream. Each cycle reads only what the server gained since the last successful cycle. A schedule runs a cycle every five minutes, and each cycle delivers its readings to the temporal API of a local NGSI-LD broker in one piece.
 
 ## Get the data
@@ -93,7 +96,7 @@ cassiopeia map \
     --manifest manifest.json5
 ```
 
-The same run in a container mounts this directory at `/data` and makes it the working directory, so the paths do not change. For Podman, replace `docker` with `podman` and drop the `--user` line: rootless Podman already maps the container's root to your user. `--network host` lets the container reach the broker at `localhost:1056`.
+The same run in a container mounts this directory at `/data` and makes it the working directory, so the paths do not change. For Podman, replace `docker` with `podman` and drop the `--user` line: rootless Podman already maps the container's root to your user. `--network host` lets the container reach the broker at `localhost:1056`. The cursors volume is explained under [Where the cursors live](#where-the-cursors-live).
 
 ```bash
 docker run --rm \
@@ -101,6 +104,7 @@ docker run --rm \
     --network host \
     --volume "$PWD:/data" \
     --volume "$HOME/.cache/cassiopeia-examples/schemas:/var/lib/cassiopeia/schemas" \
+    --volume "$HOME/.cache/cassiopeia-examples/cursors:/var/lib/cassiopeia/cursors" \
     --workdir /data \
     ghcr.io/vela-tools/cassiopeia:v1.3.1 \
     map \
@@ -154,7 +158,7 @@ A run holds the stores of its cursors from start to end. A second run through th
 
 ## Where the cursors live
 
-Cursors live in the folder that the `cursors.folder` setting names, `CASSIOPEIA_CURSORS__FOLDER` in the environment. It defaults to `cursors` under Cassiopeia's data directory. In the container that is `/var/lib/cassiopeia/cursors`, and `--rm` removes the container with the folder when it stops. One run keeps its cursor across all of its cycles, and that is what the runner checks. To resume where a container left off, keep the folder on a volume by adding `--volume "$PWD/cursors:/var/lib/cassiopeia/cursors"` to the command above. [Persisting cursors](https://vela-tools.github.io/cassiopeia/docs/reference/docker#persisting-cursors) covers it.
+Cursors live in the folder that the `cursors.folder` setting names, `CASSIOPEIA_CURSORS__FOLDER` in the environment. It defaults to `cursors` under Cassiopeia's data directory. In the container that is `/var/lib/cassiopeia/cursors`, which belongs to `root`: a container run as your own user, with `--user`, cannot write it, and `--rm` would remove it with the container anyway. The command above therefore mounts `$HOME/.cache/cassiopeia-examples/cursors` over it, beside the catalog, so the cursor is written as your user and outlives the container, and the next container run resumes where this one left off. One run keeps its cursor across all of its cycles, and that is what the runner checks. [Persisting cursors](https://vela-tools.github.io/cassiopeia/docs/reference/docker#persisting-cursors) covers keeping the folder on a volume.
 
 ## Read the result
 

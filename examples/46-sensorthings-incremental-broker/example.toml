@@ -7,6 +7,8 @@ models = ["WaterObserved"]
 
 [requirements]
 smart-data-models = true
+# The incremental read keeps cursors, so a container run mounts a host folder for them.
+cursors = true
 
 # The page tells a reader to start this directory's own stack, an Andromeda broker and its PostgreSQL
 # server.

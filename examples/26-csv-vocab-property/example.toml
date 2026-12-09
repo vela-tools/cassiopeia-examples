@@ -30,12 +30,20 @@ source = "OpenStreetMap via Overpass"
 license = "ODbL-1.0"
 volatility = "live"
 # The main Overpass instance answers 406 Not Acceptable to curl's default User-Agent, so the request
-# names the project it comes from.
+# names the project it comes from. When it is busy it answers 502 or 504 for minutes at a time, so
+# the command then asks a second public instance. Two other public instances answer 200 with an
+# HTML error page while their database is down, so a file counts only when it starts with the CSV
+# header.
 command = '''
-curl -sS --fail --retry 3 --retry-delay 5 --retry-all-errors "https://overpass-api.de/api/interpreter" \
-    --user-agent "cassiopeia-examples (+https://github.com/vela-tools/cassiopeia-examples)" \
-    --data-urlencode 'data=[out:csv(::type,::id,::lat,::lon,amenity,name)][timeout:180];area["ISO3166-1"="SI"][admin_level=2]->.si;nwr[amenity~"^(charging_station|bicycle_rental|bicycle_parking|car_sharing|fuel|taxi)$"](area.si);out center;' \
-    -o data/amenities.csv
+QUERY='data=[out:csv(::type,::id,::lat,::lon,amenity,name)][timeout:180];area["ISO3166-1"="SI"][admin_level=2]->.si;nwr[amenity~"^(charging_station|bicycle_rental|bicycle_parking|car_sharing|fuel|taxi)$"](area.si);out center;'
+for INSTANCE in "https://overpass-api.de/api/interpreter" "https://maps.mail.ru/osm/tools/overpass/api/interpreter"; do
+    curl -sS --fail --retry 3 --retry-delay 10 --retry-all-errors "$INSTANCE" \
+        --user-agent "cassiopeia-examples (+https://github.com/vela-tools/cassiopeia-examples)" \
+        --data-urlencode "$QUERY" \
+        -o data/amenities.csv \
+        && grep -q '^@type' data/amenities.csv \
+        && break
+done
 '''
 
 [[outputs]]

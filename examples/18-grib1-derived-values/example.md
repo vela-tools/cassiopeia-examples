@@ -1,5 +1,8 @@
 # Deriving weather values from a GRIB1 grid
 
+> [!WARNING]
+> At the time of the v1.4.0 release, in December 2026, the Slovenian Environment Agency's server, `meteo.arso.gov.si`, could not be reached at times from the project's scheduled runs on GitHub's machines, as on 7 December 2026, while it answered from elsewhere. If the download times out, try again later or from another network. The example itself is unchanged.
+
 GRIB stores gridded weather data as one field per parameter. Temperature is in Kelvin, while wind is split into eastward and northward components. This example maps the [Slovenian Environment Agency (ARSO)](https://meteo.arso.gov.si/) INCA nowcast to `WeatherObserved` entities, then derives Celsius, wind speed, and wind direction for every grid cell.
 
 It reuses the coordinate-derived `geohash` identity from [keeping same-named entities apart](../02-json-id-collision/example.md) and the `unitCode` qualifier from [units and a timestamped observation](../14-xml-unit-code/example.md).

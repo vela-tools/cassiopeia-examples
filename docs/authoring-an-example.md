@@ -54,6 +54,9 @@ models = ["TrafficFlowObserved"]
 # The run validates against a published Smart Data Model, so it needs the schema catalog. A
 # container run then mounts a host cache at /var/lib/cassiopeia/schemas.
 smart-data-models = false
+# The run keeps cursors, the positions of an incremental read. A container run then mounts a host
+# folder at /var/lib/cassiopeia/cursors, since the image's own belongs to root.
+cursors = false
 
 # Arguments passed to cassiopeia, starting with the subcommand. Paths are relative to the example
 # directory, because the container runtime mounts that directory and nothing above it: an absolute
@@ -183,7 +186,7 @@ The prose rules from the rest of the project apply: no emojis, one paragraph is 
 
 The two command blocks in the "Run it" section are generated from `[run] args`, and `cargo run -- check` fails when the page does not carry them verbatim. Write the descriptor first, run the check, and paste in whatever it says is missing.
 
-The container form follows from the same arguments: `--user` for Docker with the Podman difference stated in prose, `--volume "$PWD:/data"`, the schemas volume only when `smart-data-models = true`, `--workdir /data`, then the image of the release `cassiopeia-version` pins and the arguments in the order the native command uses them. The check enforces all of that, so none of it has to be remembered.
+The container form follows from the same arguments: `--user` for Docker with the Podman difference stated in prose, `--volume "$PWD:/data"`, the schemas volume only when `smart-data-models = true`, the cursors volume only when `cursors = true`, `--workdir /data`, then the image of the release `cassiopeia-version` pins and the arguments in the order the native command uses them. The check enforces all of that, so none of it has to be remembered.
 
 Moving the repository to a new Cassiopeia release changes `cassiopeia-version` and the image tag in every page's container block, in one commit. The check fails on any page still naming the old tag, and the whole suite runs against the new release before that commit is tagged with the release's name.
 

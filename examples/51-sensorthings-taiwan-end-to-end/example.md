@@ -1,5 +1,8 @@
 # Keeping a broker up to date from Taiwan's Civil IoT services
 
+> [!WARNING]
+> At the time of the v1.4.0 release, in December 2026, four of the five services this example reads, `STA_Weather`, `STA_Rain`, `STA_RainSewer` and `STA_WaterResource_v2`, had served no new reading since the evening of 7 December 2026, UTC; only `STA_AirQuality_EPAIoT` was current. The first cycle reads back one to three hours, so while they are stalled a run writes air quality sensors alone, and the runner's checks for the storm sewer points, the flood sensors, the weather station and the rain gauge fail. Once the services report again, the example runs as written.
+
 Each earlier example showed one SensorThings concept on the server that shows it best. This one combines them on one platform. Taiwan's Civil IoT services publish air quality, weather, rain, storm sewer and flood data as separate SensorThings servers under one host. One manifest reads five of them for the Taipei area, each incrementally through its own cursor, and maps each to its Smart Data Model. Every fifteen minutes it delivers what all five gained into a local broker's temporal API, as one atomic cycle. On the way it handles problems a real deployment runs into: reading names that are not identifiers, sentinel values, a water level that needs its station's datum, a filter that goes through a Thing's properties, a place read from a FeatureOfInterest, and services that no longer answer.
 
 ## Get the data
@@ -137,7 +140,7 @@ cassiopeia map \
     --manifest manifest.json5
 ```
 
-The same run in a container mounts this directory at `/data` and makes it the working directory, so the paths do not change. For Podman, replace `docker` with `podman` and drop the `--user` line: rootless Podman already maps the container's root to your user. `--network host` lets the container reach the broker at `localhost:1056`. The cursors live in the container's `/var/lib/cassiopeia/cursors`. To resume across containers, add a volume for that directory, as [example 46](../46-sensorthings-incremental-broker/example.md) explains.
+The same run in a container mounts this directory at `/data` and makes it the working directory, so the paths do not change. For Podman, replace `docker` with `podman` and drop the `--user` line: rootless Podman already maps the container's root to your user. `--network host` lets the container reach the broker at `localhost:1056`. The five cursors live in the container's `/var/lib/cassiopeia/cursors`, which belongs to `root`, so the command mounts `$HOME/.cache/cassiopeia-examples/cursors` over it: your user can write it, and the next container run resumes from it, as [example 46](../46-sensorthings-incremental-broker/example.md#where-the-cursors-live) explains.
 
 ```bash
 docker run --rm \
@@ -145,6 +148,7 @@ docker run --rm \
     --network host \
     --volume "$PWD:/data" \
     --volume "$HOME/.cache/cassiopeia-examples/schemas:/var/lib/cassiopeia/schemas" \
+    --volume "$HOME/.cache/cassiopeia-examples/cursors:/var/lib/cassiopeia/cursors" \
     --workdir /data \
     ghcr.io/vela-tools/cassiopeia:v1.3.1 \
     map \

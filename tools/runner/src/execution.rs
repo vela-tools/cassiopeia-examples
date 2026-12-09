@@ -5,6 +5,7 @@ use crate::{
     container_image::ContainerImage,
     dataset::{DatasetError, download_all},
     drift::DriftLog,
+    host_cache::{HostCache, HostCacheError, HostMount},
     installed_release::{InstalledReleaseError, require_installed},
     listing::ExampleEntry,
     poll_schedule::PollSchedule,
@@ -13,15 +14,10 @@ use crate::{
     program_name::ProgramName,
     runtime::{Runtime, invocation},
     scheduled_run::{ScheduledRunError, run_bounded},
-    schema_cache::{SchemaCacheError, prepare},
     verification::{VerificationError, verify_all},
     volatility::combined,
 };
-use std::{
-    io,
-    path::{Path, PathBuf},
-    process::Command,
-};
+use std::{io, process::Command};
 use thiserror::Error;
 
 /// The invocation that downloads the Smart Data Models catalog.
@@ -95,7 +91,7 @@ pub fn run(
         prepare_dataset(entry, step)?;
     }
 
-    let cache = schema_cache(entry, runtime)?;
+    let mounts = host_mounts(entry, runtime)?;
 
     // The stack is bound before the run so that it is dropped after it, taking the broker down
     // whether the mapping succeeded or failed.
@@ -103,15 +99,15 @@ pub fn run(
 
     if entry.descriptor.requirements.smart_data_models {
         println!("==> {}: downloading the Smart Data Models catalog", entry.name);
-        execute(entry, runtime, &catalog_arguments()?, cache.as_deref(), image)?;
+        execute(entry, runtime, &catalog_arguments()?, &mounts, image)?;
     }
 
     remove_previous_outputs(&entry.directory, &entry.descriptor.outputs)?;
 
     println!("==> {}: running ({runtime})", entry.name);
     match entry.descriptor.schedule {
-        Some(schedule) => execute_scheduled(entry, runtime, cache.as_deref(), image, schedule)?,
-        None => execute(entry, runtime, &entry.descriptor.run.args, cache.as_deref(), image)?,
+        Some(schedule) => execute_scheduled(entry, runtime, &mounts, image, schedule)?,
+        None => execute(entry, runtime, &entry.descriptor.run.args, &mounts, image)?,
     }
 
     let drift = match outputs {
@@ -181,13 +177,18 @@ fn prepare_dataset(entry: &ExampleEntry, step: &Preparation) -> Result<(), Execu
     }
 }
 
-/// The host directory a container run mounts the Smart Data Models catalog from.
+/// The host folders a container run mounts, each created if it is not there yet.
 ///
-/// A native run reads the catalog through Cassiopeia's own cache, so it needs nothing here.
-fn schema_cache(entry: &ExampleEntry, runtime: Runtime) -> Result<Option<PathBuf>, ExecutionError> {
-    match (runtime, entry.descriptor.requirements.smart_data_models) {
-        (Runtime::Docker | Runtime::Podman, true) => Ok(Some(prepare()?)),
-        (Runtime::Docker | Runtime::Podman | Runtime::Native, false) | (Runtime::Native, true) => Ok(None),
+/// A native run keeps the catalog and its cursors in Cassiopeia's own folders, so it needs none.
+fn host_mounts(entry: &ExampleEntry, runtime: Runtime) -> Result<Vec<HostMount>, ExecutionError> {
+    match runtime {
+        Runtime::Native => Ok(Vec::new()),
+        Runtime::Docker | Runtime::Podman => Ok(entry
+            .descriptor
+            .requirements
+            .host_caches()
+            .map(HostCache::prepare)
+            .collect::<Result<Vec<HostMount>, HostCacheError>>()?),
     }
 }
 
@@ -197,18 +198,12 @@ fn catalog_arguments() -> Result<Vec<CommandLineToken>, CommandLineTokenError> {
 }
 
 /// Invokes Cassiopeia in the example directory, under whichever runtime was asked for.
-fn execute(
-    entry: &ExampleEntry,
-    runtime: Runtime,
-    arguments: &[CommandLineToken],
-    schema_cache: Option<&Path>,
-    image: &ContainerImage,
-) -> Result<(), ExecutionError> {
+fn execute(entry: &ExampleEntry, runtime: Runtime, arguments: &[CommandLineToken], mounts: &[HostMount], image: &ContainerImage) -> Result<(), ExecutionError> {
     let invocation = invocation(
         runtime,
         &entry.directory,
         arguments,
-        schema_cache,
+        mounts,
         &entry.descriptor.requirements.environment,
         entry.descriptor.network(),
         image,
@@ -237,7 +232,7 @@ fn execute(
 fn execute_scheduled(
     entry: &ExampleEntry,
     runtime: Runtime,
-    schema_cache: Option<&Path>,
+    mounts: &[HostMount],
     image: &ContainerImage,
     schedule: PollSchedule,
 ) -> Result<(), ExecutionError> {
@@ -245,7 +240,7 @@ fn execute_scheduled(
         runtime,
         &entry.directory,
         &entry.descriptor.run.args,
-        schema_cache,
+        mounts,
         &entry.descriptor.requirements.environment,
         entry.descriptor.network(),
         image,
@@ -267,9 +262,9 @@ pub enum ExecutionError {
     #[error(transparent)]
     Verification(#[from] VerificationError),
 
-    /// The schema cache could not be placed.
+    /// A host folder a container run mounts could not be placed.
     #[error(transparent)]
-    SchemaCache(#[from] SchemaCacheError),
+    HostCache(#[from] HostCacheError),
 
     /// An earlier run's output could not be cleared before this run.
     #[error(transparent)]

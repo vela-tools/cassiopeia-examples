@@ -74,7 +74,7 @@ The `volatility` on each `[[datasets]]` block decides which of the three you get
 
 In container mode the runner builds the command shown above, with your real uid and gid in place of the shell expansion. Add `:Z` to the volume argument when you run it by hand on a host with SELinux enforcing.
 
-Examples that need the Smart Data Models catalog mount it from `${XDG_CACHE_HOME:-$HOME/.cache}/cassiopeia-examples/schemas`, so one example's download is still there for the next. Without that mount, `--rm` would take the catalog away with the container.
+Examples that need the Smart Data Models catalog mount it from `${XDG_CACHE_HOME:-$HOME/.cache}/cassiopeia-examples/schemas`, so one example's download is still there for the next. Without that mount, `--rm` would take the catalog away with the container. Examples whose incremental reads keep cursors mount `${XDG_CACHE_HOME:-$HOME/.cache}/cassiopeia-examples/cursors` the same way: the image's own cursors folder belongs to `root`, so a run as your user could not write it, and the mount also lets the next container run resume where the last one stopped.
 
 [Running with Docker](https://vela-tools.github.io/cassiopeia/docs/reference/docker) covers the image, its paths, and its environment variables in full.
 
@@ -102,4 +102,4 @@ All of them run in continuous integration, and no descriptor can opt out.
 rm -rf examples/*/data examples/*/out
 ```
 
-Outside the example directory, container runs leave only the schema catalog under `~/.cache/cassiopeia-examples`, and native runs the usual Cassiopeia directories.
+Outside the example directory, container runs leave only the schema catalog and the cursors under `~/.cache/cassiopeia-examples`, and native runs the usual Cassiopeia directories.

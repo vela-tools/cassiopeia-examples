@@ -8,10 +8,10 @@ NOAA's National Centers for Environmental Information (NCEI) produce the Optimum
 
 ```bash
 mkdir -p data
-curl --fail --location --output data/sst.nc "https://upwell.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg_LonPM180.nc?sst%5B(2024-06-01T12:00:00Z)%5D%5B(0.0)%5D%5B(40):(46)%5D%5B(12):(20)%5D"
+curl --fail --location --output data/sst.nc "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.nc?sst%5B(2024-06-01T12:00:00Z)%5D%5B(0.0)%5D%5B(40):(46)%5D%5B(12):(20)%5D"
 ```
 
-ERDDAP's grid queries put one pair of square brackets after the variable for each of its dimensions, here time, depth, latitude, and longitude, and the URL writes the brackets as `%5B` and `%5D`. The query asks for 1 June 2024 at the surface, from 40 to 46 degrees north and from 12 to 20 degrees east. ERDDAP snaps each bound to a grid point, and the file holds 25 latitudes by 33 longitudes, 825 cells, in about eleven kilobytes. The analysis for that day is the final one, released two weeks after the preliminary version, so the file is the same every time.
+ERDDAP's grid queries put one pair of square brackets after the variable for each of its dimensions, here time, depth, latitude, and longitude, and the URL writes the brackets as `%5B` and `%5D`. The query asks for 1 June 2024 at the surface, from 40 to 46 degrees north and from 12 to 20 degrees east. ERDDAP snaps each bound to a grid point, and the file holds 25 latitudes by 33 longitudes, 825 cells, in about eleven kilobytes. The analysis for that day is the final one, released two weeks after the preliminary version, so the file is the same every time. If ERDDAP answers `404` with "Currently unknown datasetID", it is reloading the dataset: wait a few minutes and run the command again.
 
 ## Get the schema
 

@@ -1,4 +1,4 @@
-use crate::environment_variable_name::EnvironmentVariableName;
+use crate::{environment_variable_name::EnvironmentVariableName, host_cache::HostCache};
 use serde::Deserialize;
 
 /// What an example needs from its environment beyond Cassiopeia itself.
@@ -15,11 +15,25 @@ pub struct Requirements {
     /// header. A native run inherits them; a container run is handed each one by name, so its value
     /// never appears on a command line or on the page.
     pub environment: Vec<EnvironmentVariableName>,
+
+    /// The run keeps cursors, the positions an incremental read resumes from. A native run keeps them
+    /// in Cassiopeia's own cursors folder; a container run mounts a host folder over the image's,
+    /// which belongs to `root`, so the user Docker runs the container as could not write it.
+    pub cursors: bool,
+}
+
+impl Requirements {
+    /// The host folders a container run mounts, in the order a page lists them.
+    pub fn host_caches(&self) -> impl Iterator<Item = HostCache> {
+        [(self.smart_data_models, HostCache::Schemas), (self.cursors, HostCache::Cursors)]
+            .into_iter()
+            .filter_map(|(needed, cache)| needed.then_some(cache))
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::requirements::Requirements;
+    use crate::{host_cache::HostCache, requirements::Requirements};
 
     #[test]
     fn an_absent_block_needs_nothing() {
@@ -27,6 +41,39 @@ mod tests {
 
         assert!(!requirements.smart_data_models);
         assert_eq!(requirements.environment.len(), 0);
+        assert!(!requirements.cursors);
+        assert_eq!(requirements.host_caches().count(), 0);
+    }
+
+    #[test]
+    fn a_run_that_keeps_cursors_says_so() {
+        let requirements: Result<Requirements, _> = toml::from_str("cursors = true\n");
+
+        assert_eq!(requirements.map(|requirements| requirements.cursors).ok(), Some(true));
+    }
+
+    #[test]
+    fn the_catalog_folder_comes_before_the_cursors_folder() {
+        let requirements = Requirements {
+            smart_data_models: true,
+            cursors: true,
+            ..Requirements::default()
+        };
+
+        assert_eq!(
+            requirements.host_caches().collect::<Vec<HostCache>>(),
+            vec![HostCache::Schemas, HostCache::Cursors]
+        );
+    }
+
+    #[test]
+    fn a_run_that_keeps_only_cursors_mounts_only_the_cursors_folder() {
+        let requirements = Requirements {
+            cursors: true,
+            ..Requirements::default()
+        };
+
+        assert_eq!(requirements.host_caches().collect::<Vec<HostCache>>(), vec![HostCache::Cursors]);
     }
 
     #[test]

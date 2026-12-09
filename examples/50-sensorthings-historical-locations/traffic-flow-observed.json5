@@ -2,8 +2,8 @@
     version: "v5",
     entities: {
         trafficFlowObserved: {
-            // One entity per counting station, by the server's id. The station's asset number, 0295970, also
-            // names the Thing that replaced it in 2026, which is another station with its own data.
+            // One entity per counting station, by the server's id. The station's asset number, 0297981, also
+            // names the two Things that replaced it, which are other stations with data of their own.
             id: "urn:ngsi-ld:TrafficFlowObserved:hamburg-{{ thing.id }}",
             dataModel: "dataModel.Transportation/TrafficFlowObserved",
             name: { value: "{{ thing.name }}" },

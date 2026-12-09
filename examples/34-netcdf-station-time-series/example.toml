@@ -39,6 +39,12 @@ source = "NOAA National Data Buoy Center (NDBC), served by NOAA ERDDAP"
 license = "Public domain (US Government)"
 volatility = "frozen"
 records = 864
+# ERDDAP answers 404, "Currently unknown datasetID", for a few minutes while it reloads a dataset,
+# and a plain download takes a 404 for a file that moved and stops there, so the command asks again.
+command = '''
+curl -sS --fail --location --retry 5 --retry-delay 30 --retry-all-errors --output data/buoys.nc \
+    "https://coastwatch.pfeg.noaa.gov/erddap/tabledap/cwwcNDBCMet.ncCF?station,longitude,latitude,time,WD,WSPD,GST,BAR,ATMP,DEWP&station=~%2251000%7C51001%7C51002%7C51003%7C51004%7C51101%22&time%3E=2024-06-01T00:00:00Z&time%3C2024-06-02T00:00:00Z"
+'''
 
 # One entity per buoy, 51000 to 51004 and 51101. The identifiers are the two buoys the page quotes.
 [[outputs]]

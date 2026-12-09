@@ -27,15 +27,24 @@ args = [
 
 # ERDDAP cuts the global analysis down to one day and the Adriatic box before anything is
 # downloaded. Each bracket of the query is one dimension: time, depth, latitude, longitude.
+# This dataset's longitudes run from 0 to 360, and the box, 12 to 20 degrees east, is the same there
+# as on a grid from -180 to 180. Its copy on that grid, upwell's ncdcOisst21Agg_LonPM180, stopped
+# answering in December 2026.
 [[datasets]]
 file = "data/sst.nc"
-url = "https://upwell.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg_LonPM180.nc?sst%5B(2024-06-01T12:00:00Z)%5D%5B(0.0)%5D%5B(40):(46)%5D%5B(12):(20)%5D"
+url = "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.nc?sst%5B(2024-06-01T12:00:00Z)%5D%5B(0.0)%5D%5B(40):(46)%5D%5B(12):(20)%5D"
 source = "NOAA National Centers for Environmental Information (NCEI), OISST v2.1, served by NOAA ERDDAP"
 # The dataset's license attribute: "The data may be used and redistributed for free but is not
 # intended for legal use, since it may contain inaccuracies", with no warranty from NOAA.
-# https://upwell.pfeg.noaa.gov/erddap/info/ncdcOisst21Agg_LonPM180/index.html
+# https://coastwatch.pfeg.noaa.gov/erddap/info/ncdcOisst21Agg/index.html
 license = "Free use and redistribution, without warranty (NOAA)"
 volatility = "frozen"
+# ERDDAP answers 404, "Currently unknown datasetID", for a few minutes while it reloads a dataset,
+# and a plain download takes a 404 for a file that moved and stops there, so the command asks again.
+command = '''
+curl -sS --fail --location --retry 5 --retry-delay 30 --retry-all-errors --output data/sst.nc \
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.nc?sst%5B(2024-06-01T12:00:00Z)%5D%5B(0.0)%5D%5B(40):(46)%5D%5B(12):(20)%5D"
+'''
 
 # The box holds 25 latitudes by 33 longitudes, 825 cells, and the analysis masks the 506 land cells
 # among them. Only the sea cells become entities. The identifiers are the two cells the page quotes.

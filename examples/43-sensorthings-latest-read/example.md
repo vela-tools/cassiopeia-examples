@@ -1,5 +1,8 @@
 # Reading the newest readings from a SensorThings server
 
+> [!WARNING]
+> At the time of the v1.4.0 release, in December 2026, the Thuringian State Office for Environment, Mining and Nature Conservation had taken its SensorThings server, `https://kshww2.thueringen.de/FROST-Server/v1.1`, offline. Every request is redirected to a notice that access is suspended while the server is patched against a critical PHP vulnerability (CVE-2026-109618 and CVE-2026-109619), and that it will be back shortly. Until it is, a run of this example fails at its first request, and the output quoted on this page is that of an earlier run. Once the server answers again, the example runs as written.
+
 The examples before this one map files. This one maps a server, an [OGC SensorThings API](https://www.ogc.org/standards/sensorthings/) service that publishes the river gauges of the German state of Thuringia. A latest read asks the server for the newest reading of each data stream. Cassiopeia joins each reading with the gauge that made it, so the mapping sees one record per gauge, and the run writes one `WaterObserved` entity per gauge with its current water level and discharge. The next three examples read the same kind of server in other ways: [example 44](../44-sensorthings-range-read/example.md) reads a time range, [example 45](../45-sensorthings-reading-keys/example.md) reads several data streams of one property, and [example 46](../46-sensorthings-incremental-broker/example.md) reads only what is new, on a schedule.
 
 ## Get the data

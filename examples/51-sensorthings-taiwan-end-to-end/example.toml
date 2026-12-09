@@ -7,6 +7,8 @@ models = ["AirQualityObserved", "WeatherObserved", "WaterObserved", "FloodMonito
 
 [requirements]
 smart-data-models = true
+# The incremental read keeps cursors, so a container run mounts a host folder for them.
+cursors = true
 
 [context-broker]
 compose = "docker-compose.yaml"

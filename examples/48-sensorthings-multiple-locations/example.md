@@ -1,5 +1,8 @@
 # Reading SensorThings Things with several Locations
 
+> [!WARNING]
+> At the time of the v1.4.0 release, in December 2026, `STA_AirQuality_v2` still served its stations, but answered `500 Internal Server Error` to the read on some days, as on 27 and 30 November 2026. A run on such a day fails at its first request; a later run usually succeeds. The service no longer receives readings, so it may close for good, and the example would then need another source.
+
 A SensorThings Thing usually has one Location, a GeoJSON point. The standard lets it have several when its place has more than one representation, each in its own encoding (OGC 18-088, section 8.2.1). Taiwan's national air quality stations, as the Civil IoT platform serves them, are such Things: each has a GeoJSON point and, beside it, a Location whose encoding is a postal address. This example writes each station as a `PointOfInterest`. Its `location` comes from the point, and its `address` from the other Location, which the mapping finds by its encoding.
 
 ## Get the data

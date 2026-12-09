@@ -1,5 +1,8 @@
 # Mapping XML unit codes and observed timestamps
 
+> [!WARNING]
+> At the time of the v1.4.0 release, in December 2026, the Slovenian Environment Agency's server, `meteo.arso.gov.si`, could not be reached at times from the project's scheduled runs on GitHub's machines, as on 7 December 2026, while it answered from elsewhere. If the download times out, try again later or from another network. The example itself is unchanged.
+
 A measurement needs a value, a unit, and a timestamp. This example maps the latest observation from one weather station to the `WeatherObserved` Smart Data Model. Each reading gets a `unitCode` and an `observedAt`, so later fetches can add observations for the same station instead of replacing earlier readings.
 
 ## Get the data

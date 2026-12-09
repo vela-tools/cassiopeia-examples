@@ -15,13 +15,18 @@ This is the third custom-model example. The [data-model guide](https://vela-tool
 [Overpass](https://overpass-api.de/) is a read-only query API for OpenStreetMap data. It needs no key and can return CSV. The query resolves Slovenia's national boundary into an area, selects six urban-mobility amenity types _within that area_, and prints five columns. Using an area rather than a rectangular box keeps the query from spilling into Croatia, Austria, Italy, and Hungary. `out center;` gives ways and relations a centroid, so every result has coordinates.
 
 ```bash
-curl -sS --fail --retry 3 --retry-delay 5 --retry-all-errors "https://overpass-api.de/api/interpreter" \
-    --user-agent "cassiopeia-examples (+https://github.com/vela-tools/cassiopeia-examples)" \
-    --data-urlencode 'data=[out:csv(::type,::id,::lat,::lon,amenity,name)][timeout:180];area["ISO3166-1"="SI"][admin_level=2]->.si;nwr[amenity~"^(charging_station|bicycle_rental|bicycle_parking|car_sharing|fuel|taxi)$"](area.si);out center;' \
-    -o data/amenities.csv
+QUERY='data=[out:csv(::type,::id,::lat,::lon,amenity,name)][timeout:180];area["ISO3166-1"="SI"][admin_level=2]->.si;nwr[amenity~"^(charging_station|bicycle_rental|bicycle_parking|car_sharing|fuel|taxi)$"](area.si);out center;'
+for INSTANCE in "https://overpass-api.de/api/interpreter" "https://maps.mail.ru/osm/tools/overpass/api/interpreter"; do
+    curl -sS --fail --retry 3 --retry-delay 10 --retry-all-errors "$INSTANCE" \
+        --user-agent "cassiopeia-examples (+https://github.com/vela-tools/cassiopeia-examples)" \
+        --data-urlencode "$QUERY" \
+        -o data/amenities.csv \
+        && grep -q '^@type' data/amenities.csv \
+        && break
+done
 ```
 
-The `--user-agent` line matters: the main Overpass instance answers `406 Not Acceptable` to curl's default User-Agent, so the request says what it is and where it comes from. Put your own project there when you adapt the query. The result is tab-separated and contains a few thousand rows, although the count changes as the map is edited. Replace the `ISO3166-1` value with another country code to search a different country.
+The `--user-agent` line matters: the main Overpass instance answers `406 Not Acceptable` to curl's default User-Agent, so the request says what it is and where it comes from. The main instance also answers `502` or `504` for minutes at a time when it is busy, so the loop then asks a second public instance, the one at `maps.mail.ru`, and keeps a file only when it starts with the CSV header, since some instances answer an error as an HTML page with status `200`. Put your own project there when you adapt the query. The result is tab-separated and contains a few thousand rows, although the count changes as the map is edited. Replace the `ISO3166-1` value with another country code to search a different country.
 
 ## The record shape
 
