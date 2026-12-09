@@ -1,0 +1,40 @@
+[example]
+title = "Reading the weather stations of two NGSI-v2 brokers"
+label = "NGSI-v2 current read"
+summary = "Read the weather stations of two cities' NGSI-v2 brokers into files through one mapping."
+formats = ["ngsi-v2"]
+models = ["WeatherObserved"]
+
+[requirements]
+smart-data-models = true
+# The Heidelberg input sends the dataset's key in its X-Gravitee-Api-Key header, and the manifest reads
+# the key from this variable. A container run is handed it by name, so the key never reaches the page.
+environment = ["HEIDELBERG_BARANI_API_KEY"]
+
+[run]
+args = [
+    "map",
+    "--manifest",
+    "manifest.json5",
+]
+
+# The sources are two brokers, not downloaded files, so there is no [[datasets]] block and the example
+# is live.
+#
+# Porto's broker is run by Associação Porto Digital for the City of Porto, whose open data portal
+# publishes its WeatherObserved entities under CC0 1.0 as the dataset "Registos de meteorologia (rede
+# sensores da Porto Digital)". https://dadosabertos.cm-porto.pt/dataset/urban-platform-weather-observed
+#
+# Heidelberg's dataset "Wetterstationen der Stadt Heidelberg (Barani)" is published by the city's Amt
+# für Umweltschutz, Gewerbeaufsicht und Energie on GovData, whose resource "Echtzeitdaten-API
+# (ORION-V2) als JSON" is under CC0 1.0. https://www.govdata.de/suche/daten/wetterstationen-der-stadt-heidelberg-barani
+#
+# On 2026-12-09 Porto served 13 stations and Heidelberg 25, one entity each. Porto removes a transient
+# station a day after its last update, so the count is a floor.
+[[outputs]]
+file = "out/WeatherObserved.jsonld"
+at-least = 30
+contains = [
+    "urn:ngsi-ld:WeatherObserved:porto:weather:ubiwhere:5b87a6eb0dde591949bb8b5e",
+    "urn:ngsi-ld:WeatherObserved:urn:ngsiv2:WeatherObserved:DE_Heidelberg_69120_34",
+]

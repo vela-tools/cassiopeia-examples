@@ -1,0 +1,41 @@
+{
+    version: "v5",
+    entities: {
+        wasteContainer: {
+            // An NGSI-LD id is a URI (ETSI GS CIM 009 v1.9.1, clause 4.5.1). Porto's containers have ids
+            // such as wastecontainer:5d9b137796c0fc75791beab4, outside the urn:ngsi-ld: namespace, so
+            // they are wrapped as urn:ngsi-ld:WasteContainer:<id>, the id encoded as any value inserted
+            // into a URI is. A colon is admitted in a URI's path unencoded, so it stays. An id in the
+            // namespace already would be kept, and `safe` keeps it from being encoded a second time. The
+            // test runs on every id, since the broker could serve an id of the other kind tomorrow.
+            id: "{% if entity.id is starting_with(pat='urn:ngsi-ld:') %}{{ entity.id | safe }}{% else %}urn:ngsi-ld:WasteContainer:{{ entity.id }}{% endif %}",
+            dataModel: "dataModel.WasteManagement/WasteContainer",
+            // A service path is written as the scope only when every level starts with a letter, as a
+            // scope's levels must (clause 4.18): a scope that is no legal scope keeps its entity from
+            // being written, and the path / gives none. Porto's broker is older than Orion 3.11.0 and
+            // serves no service path, so its containers get none.
+            scope: "{% if entity.servicePath and entity.servicePath is matching(pat='^(/[A-Za-z][A-Za-z0-9_]*)+$') %}{{ entity.servicePath }}{% endif %}",
+            // Porto serves the location as geo:json, which the record gives as a GeoJSON geometry.
+            location: { type: "GeoProperty", value: "{{ attributes.location.geometry }}" },
+            // The container model, as a Relationship whose object is a URI (clause 4.5.3.2). Porto
+            // serves the model's id as the value, such as wastecontainermodel:5d9b137796c0fc75791beab4.
+            // For the relationship to resolve, the object must be the id the model's own mapping writes,
+            // so the value is tested and wrapped exactly as waste-container-model.json5 wraps the model's
+            // id. The outer test leaves the relationship out of a container without the attribute,
+            // where printing the missing value would fail the template.
+            refWasteContainerModel: {
+                type: "Relationship",
+                object: "{% if attributes.refWasteContainerModel.value %}{% if attributes.refWasteContainerModel.value is starting_with(pat='urn:ngsi-ld:') %}{{ attributes.refWasteContainerModel.value | safe }}{% else %}urn:ngsi-ld:WasteContainerModel:{{ attributes.refWasteContainerModel.value }}{% endif %}{% endif %}",
+                objectType: "WasteContainerModel",
+            },
+            // Porto serves the category in Portuguese, as ["Superficie"], a container at street level.
+            // The model's enumeration holds fixed, ground, other, portable and underground, so each item
+            // Superficie is written as ground and any other item is left out, as is a category left
+            // with no item. The expression is the template's only one, so its value stays an array.
+            category: { value: "{% if attributes.category.value %}{{ [ 'ground' for c in attributes.category.value if c == 'Superficie' ] }}{% endif %}" },
+            // Porto serves - where the serial number is unknown, which is no serial number, so it is
+            // left out.
+            serialNumber: { value: "{% if attributes.serialNumber.value and attributes.serialNumber.value != '-' %}{{ attributes.serialNumber.value }}{% endif %}" },
+        },
+    },
+}

@@ -1,0 +1,55 @@
+{
+    version: "v1",
+    inputs: [
+        {
+            // The City of Porto's broker, read anonymously.
+            source: "https://broker.fiware.urbanplatform.portodigital.pt/v2",
+            format: "ngsi-v2",
+            // The read asks the broker for these two types alone, and routes each entity to the mapping
+            // of its type.
+            mappings: [
+                { collection: "AirQualityObserved", mapping: "air-quality-observed.json5" },
+                { collection: "NoiseLevelObserved", mapping: "noise-level-observed.json5" },
+            ],
+            ngsiV2: {
+                // The broker keeps its entities in its default tenant and the service path /, so the
+                // block names neither a tenant nor servicePaths, and the read takes the default tenant
+                // and every path.
+                read: {
+                    incremental: {
+                        // The cursor keeps the latest modification time the read has written, and the
+                        // entities written at or just before it. It is a store named porto-environment in
+                        // the cursors folder, and it moves only after a whole cycle has been delivered.
+                        // Without initial, a cursor without a position reads every selected entity once.
+                        cursor: "porto-environment",
+                    },
+                },
+            },
+        },
+    ],
+    output: {
+        target: "context-broker",
+        url: "http://localhost:1056/",
+        // An upsert that replaces each entity whole, so an attribute the source removes is removed here
+        // too. No tenant is named, so the output writes the destination's default tenant.
+        operation: "upsert",
+        upsertMode: "replace",
+        // Both models are published, so default resolves each entity's @context from the catalog.
+        context: "default",
+        validation: {
+            mode: "fail-when-schema",
+        },
+    },
+    // A cycle every five minutes. The stations that still report do so every quarter of an hour for
+    // air quality and five to twenty minutes apart for noise, so most cycles find something that
+    // changed, and a cycle that finds nothing sends nothing. A failed cycle is asked again from the
+    // same position.
+    schedule: {
+        mode: "every",
+        value: "5m",
+        retry: {
+            maxAttempts: 3,
+            backoff: "30s",
+        },
+    },
+}

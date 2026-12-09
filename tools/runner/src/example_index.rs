@@ -111,6 +111,7 @@ pub enum ExampleIndexError {
 mod tests {
     use crate::{
         example_index::{ExampleIndexError, render, update},
+        format_badge::FormatBadge,
         listing::{ExampleEntry, examples, repository_root},
     };
     use std::{fs, path::PathBuf};
@@ -161,7 +162,7 @@ mod tests {
                     .example
                     .formats
                     .iter()
-                    .all(|format| index.contains(&format!(r#"src="https://img.shields.io/badge/format-{format}-"#)))
+                    .all(|format| index.contains(&FormatBadge::from(*format).to_string()))
             })
         });
 

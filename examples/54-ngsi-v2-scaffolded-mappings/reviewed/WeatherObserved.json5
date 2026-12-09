@@ -1,0 +1,37 @@
+{
+    version: "v5",
+    entities: {
+        WeatherObserved: {
+            id: "{% if entity.id is starting_with(pat='urn:ngsi-ld:') %}{{ entity.id | safe }}{% else %}urn:ngsi-ld:WeatherObserved:{{ entity.id }}{% endif %}",
+            type: "WeatherObserved",
+            // Note: Smart Data Models of its name, which dataModel could name. Porto's stations follow
+            // dataModel.Weather/WeatherObserved, so they are validated against its schema and written
+            // with its @context.
+            dataModel: "dataModel.Weather/WeatherObserved",
+            scope: "{% if entity.servicePath and entity.servicePath is matching(pat='^(/[A-Za-z][A-Za-z0-9_]*)+$') %}{{ entity.servicePath }}{% endif %}",
+            expiresAt: "{{ entity.dateExpires }}",
+            atmosphericPressure: { value: "{{ attributes.atmosphericPressure.value }}" },
+            // Note: dateObserved is served as DateTime, StructuredValue and Text. Every station read serves
+            // a time as DateTime, and the model requires a time, so it is read as one.
+            dateObserved: { value: "{{ attributes.dateObserved.value }}", valueType: "DateTime" },
+            // Notes: location is served as geo:json and StructuredValue, and is written as location_. Every
+            // station read serves geo:json, and the model requires location as a GeoProperty, so it is
+            // one, read from the record's geometry.
+            location: { type: "GeoProperty", value: "{{ attributes.location.geometry }}" },
+            name: { value: "{{ attributes.name.value | percent_decode }}" },
+            precipitation: { value: "{{ attributes.precipitation.value }}" },
+            relativeHumidity: { value: "{{ attributes.relativeHumidity.value }}" },
+            solarRadiation: { value: "{{ attributes.solarRadiation.value }}" },
+            temperature: { value: "{{ attributes.temperature.value }}" },
+            uVIndexMax: { value: "{{ attributes.uVIndexMax.value }}" },
+            windDirection: { value: "{{ attributes.windDirection.value }}" },
+            windSpeed: { value: "{{ attributes.windSpeed.value }}" },
+            uv_index: { value: "{{ attributes.uv_index.value }}" },
+            dewPoint: { value: "{{ attributes.dewPoint.value }}" },
+            gustSpeed: { value: "{{ attributes.gustSpeed.value }}" },
+            owner: { value: "{{ attributes.owner.value }}" },
+            source: { value: "{{ attributes.source.value | percent_decode }}" },
+            weatherType: { value: "{{ attributes.weatherType.value | percent_decode }}" },
+        },
+    },
+}

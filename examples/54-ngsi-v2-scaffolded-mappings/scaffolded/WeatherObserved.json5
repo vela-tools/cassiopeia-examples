@@ -1,0 +1,28 @@
+{
+    version: "v5",
+    entities: {
+        WeatherObserved: {
+            id: "{% if entity.id is starting_with(pat='urn:ngsi-ld:') %}{{ entity.id | safe }}{% else %}urn:ngsi-ld:WeatherObserved:{{ entity.id }}{% endif %}",
+            type: "WeatherObserved",
+            scope: "{% if entity.servicePath and entity.servicePath is matching(pat='^(/[A-Za-z][A-Za-z0-9_]*)+$') %}{{ entity.servicePath }}{% endif %}",
+            expiresAt: "{{ entity.dateExpires }}",
+            atmosphericPressure: { value: "{{ attributes.atmosphericPressure.value }}" },
+            dateObserved: { value: "{{ attributes.dateObserved.value | percent_decode }}" },
+            location_: { value: "{{ attributes.location.value }}" },
+            name: { value: "{{ attributes.name.value | percent_decode }}" },
+            precipitation: { value: "{{ attributes.precipitation.value }}" },
+            relativeHumidity: { value: "{{ attributes.relativeHumidity.value }}" },
+            solarRadiation: { value: "{{ attributes.solarRadiation.value }}" },
+            temperature: { value: "{{ attributes.temperature.value }}" },
+            uVIndexMax: { value: "{{ attributes.uVIndexMax.value }}" },
+            windDirection: { value: "{{ attributes.windDirection.value }}" },
+            windSpeed: { value: "{{ attributes.windSpeed.value }}" },
+            uv_index: { value: "{{ attributes.uv_index.value }}" },
+            dewPoint: { value: "{{ attributes.dewPoint.value }}" },
+            gustSpeed: { value: "{{ attributes.gustSpeed.value }}" },
+            owner: { value: "{{ attributes.owner.value }}" },
+            source: { value: "{{ attributes.source.value | percent_decode }}" },
+            weatherType: { value: "{{ attributes.weatherType.value | percent_decode }}" },
+        },
+    },
+}

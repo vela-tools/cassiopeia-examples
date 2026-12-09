@@ -1,0 +1,28 @@
+{
+    version: "v5",
+    entities: {
+        noiseLevelObserved: {
+            // An NGSI-LD id is a URI (ETSI GS CIM 009 v1.9.1, clause 4.5.1). Porto's ids are in the
+            // urn:ngsi-ld: namespace already, so they are kept, and `safe` keeps them from being encoded
+            // a second time. Any other id is wrapped as urn:ngsi-ld:NoiseLevelObserved:<id>, the id
+            // encoded as any value inserted into a URI is. The test runs on every id, since the broker
+            // could serve an id of the other kind tomorrow.
+            id: "{% if entity.id is starting_with(pat='urn:ngsi-ld:') %}{{ entity.id | safe }}{% else %}urn:ngsi-ld:NoiseLevelObserved:{{ entity.id }}{% endif %}",
+            dataModel: "dataModel.Environment/NoiseLevelObserved",
+            // A service path is written as the scope only when every level starts with a letter, as a
+            // scope's levels must (clause 4.18): a scope that is no legal scope keeps its entity from
+            // being written, and the path / gives none. Porto's broker is older than Orion 3.11.0 and
+            // serves no service path, so its stations get none.
+            scope: "{% if entity.servicePath and entity.servicePath is matching(pat='^(/[A-Za-z][A-Za-z0-9_]*)+$') %}{{ entity.servicePath }}{% endif %}",
+            name: { value: "{{ attributes.name.value }}" },
+            // Porto serves the location as geo:json, which the record gives as a GeoJSON geometry. Some
+            // stations add a crs member to the value; the geometry is the value as served.
+            location: { type: "GeoProperty", value: "{{ attributes.location.geometry }}" },
+            // A noise level is an average over a period, which the model requires as its two ends.
+            dateObservedFrom: { value: "{{ attributes.dateObservedFrom.value }}", valueType: "DateTime" },
+            dateObservedTo: { value: "{{ attributes.dateObservedTo.value }}", valueType: "DateTime" },
+            // The equivalent continuous sound level over that period, observed when the period ended.
+            LAeq: { value: "{{ attributes.LAeq.value }}", observedAt: "{{ attributes.dateObservedTo.value }}" },
+        },
+    },
+}

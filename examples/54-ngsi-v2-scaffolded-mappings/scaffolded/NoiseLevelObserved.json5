@@ -1,0 +1,16 @@
+{
+    version: "v5",
+    entities: {
+        NoiseLevelObserved: {
+            id: "{% if entity.id is starting_with(pat='urn:ngsi-ld:') %}{{ entity.id | safe }}{% else %}urn:ngsi-ld:NoiseLevelObserved:{{ entity.id }}{% endif %}",
+            type: "NoiseLevelObserved",
+            scope: "{% if entity.servicePath and entity.servicePath is matching(pat='^(/[A-Za-z][A-Za-z0-9_]*)+$') %}{{ entity.servicePath }}{% endif %}",
+            LAeq: { value: "{{ attributes.LAeq.value }}" },
+            dateObserved: { value: "{{ attributes.dateObserved.value | percent_decode }}" },
+            dateObservedFrom: { value: "{{ attributes.dateObservedFrom.value | percent_decode }}" },
+            dateObservedTo: { value: "{{ attributes.dateObservedTo.value | percent_decode }}" },
+            location_: { value: "{{ attributes.location.value }}" },
+            name: { value: "{{ attributes.name.value | percent_decode }}" },
+        },
+    },
+}

@@ -1,0 +1,41 @@
+[example]
+title = "Scaffolding mappings from an NGSI-v2 broker"
+label = "NGSI-v2 scaffold"
+summary = "Let Cassiopeia write the mappings of three of a broker's entity types, review its notes, and run them."
+formats = ["ngsi-v2"]
+models = ["WeatherObserved", "AirQualityObserved", "NoiseLevelObserved"]
+
+[requirements]
+smart-data-models = true
+
+[run]
+args = [
+    "map",
+    "--manifest",
+    "manifest.json5",
+]
+
+# The source is a broker, not a downloaded file, so there is no [[datasets]] block and the example is
+# live. Porto's broker is run by Associação Porto Digital for the City of Porto, whose open data portal
+# publishes its WeatherObserved, AirQualityObserved and NoiseLevelObserved entities under CC0 1.0.
+# https://dadosabertos.cm-porto.pt/dataset/urban-platform-weather-observed
+# https://dadosabertos.cm-porto.pt/dataset/urban-platform-air-quality
+# https://dadosabertos.cm-porto.pt/dataset/urban-platform-noise-level
+#
+# On 2026-12-09 the broker served 13 weather, 13 air quality and 17 noise stations, one entity each.
+# Porto removes a transient weather station a day after its last update, so each count is a floor. The
+# ids are the stations of the Asprela campus, which the city's catalogue names.
+[[outputs]]
+file = "out/WeatherObserved.jsonld"
+at-least = 10
+contains = ["urn:ngsi-ld:WeatherObserved:porto:weather:ubiwhere:5b87a6eb0dde591949bb8b5e"]
+
+[[outputs]]
+file = "out/AirQualityObserved.jsonld"
+at-least = 10
+contains = ["urn:ngsi-ld:AirQualityObserved:porto:environment:ubiwhere:5b97a1bde521e3053085c08c"]
+
+[[outputs]]
+file = "out/NoiseLevelObserved.jsonld"
+at-least = 14
+contains = ["urn:ngsi-ld:NoiseLevelObserved:porto:noise:ubiwhere:5b86727f0dde591949ba500b"]

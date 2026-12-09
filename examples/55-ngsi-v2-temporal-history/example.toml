@@ -1,0 +1,59 @@
+[example]
+title = "Keeping the history of an NGSI-v2 broker in an NGSI-LD broker"
+label = "NGSI-v2 history"
+summary = "Keep every reading of a city's noise stations from its NGSI-v2 broker in an NGSI-LD broker's temporal API, every five minutes."
+formats = ["ngsi-v2"]
+models = ["NoiseLevelObserved"]
+
+[requirements]
+smart-data-models = true
+# The incremental read keeps a cursor, so a container run mounts a host folder for it.
+cursors = true
+
+# The page tells a reader to start this directory's own stack, an Andromeda broker and its PostgreSQL
+# server.
+[context-broker]
+compose = "docker-compose.yaml"
+url = "http://localhost:1056/"
+# The manifest writes with context "default", which the catalog resolves to the model's own repository
+# context, so a query for the bare type name needs the same context to expand it.
+context = "https://raw.githubusercontent.com/smart-data-models/dataModel.Environment/master/context.jsonld"
+
+# Two cycles show what a history keeps: the first reads every named station modified in the hour
+# before it, or those modified since a position an earlier run left, and the second only what changed
+# since the first. One interval plus the grace covers the second cycle's reading and delivery, and the
+# retries of a failed request.
+[schedule]
+cycles = 2
+interval = "5m"
+grace = "2m"
+
+[run]
+args = [
+    "map",
+    "--manifest",
+    "manifest.json5",
+]
+
+# The source is a broker, not a downloaded file, so there is no [[datasets]] block and the example is
+# live. Porto's broker is run by Associação Porto Digital for the City of Porto, whose open data portal
+# publishes its NoiseLevelObserved entities under CC0 1.0 as the dataset "Registos de monitorização de
+# ruído (rede sensores da Porto Digital)".
+# https://dadosabertos.cm-porto.pt/dataset/urban-platform-noise-level
+#
+# On 2026-12-09 the broker served 17 noise stations, of which the manifest's q keeps the 10 with a
+# name, and 9 of those reported every five to ten minutes. A temporal delivery keeps each entity's
+# current state as well, which the broker's entities endpoint answers. A cursor left by an earlier run
+# makes the first cycle read only the stations modified since, so the floor is what a run started
+# twenty minutes or more after the last one writes; a run started sooner can find fewer.
+[[outputs]]
+broker-entities = "NoiseLevelObserved"
+at-least = 8
+contains = ["urn:ngsi-ld:NoiseLevelObserved:porto:noise:ubiwhere:5b86727f0dde591949ba500b"]
+
+# The temporal endpoint holds the station of the Asprela campus, which the city's catalogue names and
+# which still reports, as one EntityTemporal (ETSI GS CIM 009 v1.9.1, clause 5.2.20).
+[[outputs]]
+broker-temporal = "urn:ngsi-ld:NoiseLevelObserved:porto:noise:ubiwhere:5b86727f0dde591949ba500b"
+entities = 1
+contains = ["urn:ngsi-ld:NoiseLevelObserved:porto:noise:ubiwhere:5b86727f0dde591949ba500b"]

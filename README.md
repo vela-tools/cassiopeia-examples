@@ -32,9 +32,9 @@
 
 ## What this is
 
-Worked examples for [Cassiopeia](https://github.com/vela-tools/cassiopeia), the pipeline that turns CSV, JSON, GeoJSON, KML/KMZ, XML, ESRI Shapefiles, GeoPackage, GRIB, NetCDF, and OGC SensorThings API servers into validated NGSI-LD entities.
+Worked examples for [Cassiopeia](https://github.com/vela-tools/cassiopeia), the pipeline that turns CSV, JSON, GeoJSON, KML/KMZ, XML, ESRI Shapefiles, GeoPackage, GRIB, NetCDF, OGC SensorThings API servers, and NGSI-v2 context brokers into validated NGSI-LD entities.
 
-There are 51 of them. One example is one complete run against a real public dataset: the mapping files, the commands, the output to expect, and the prose that explains why the mapping is shaped the way it is. Nothing here is a fragment. Any machine with Cassiopeia on it, or with Docker or Podman, runs any of them from start to finish.
+There are 56 of them. One example is one complete run against a real public dataset: the mapping files, the commands, the output to expect, and the prose that explains why the mapping is shaped the way it is. Nothing here is a fragment. Any machine with Cassiopeia on it, or with Docker or Podman, runs any of them from start to finish.
 
 The datasets are real because the awkward parts of a mapping come from real data.
 
@@ -295,6 +295,26 @@ Read a counting station's daily counts with the places it was recorded at, as a 
 <img src="https://img.shields.io/badge/format-sensorthings-4338ca" alt="format: sensorthings" height="20" align="right"> **[SensorThings end to end](examples/51-sensorthings-taiwan-end-to-end/example.md)** → `AirQualityObserved` `WeatherObserved` `WaterObserved` `FloodMonitoring`
 
 Read five live SensorThings services incrementally into one broker every fifteen minutes.
+
+<img src="https://img.shields.io/badge/format-ngsi--v2-b91c1c" alt="format: ngsi-v2" height="20" align="right"> **[NGSI-v2 current read](examples/52-ngsi-v2-current-read/example.md)** → `WeatherObserved`
+
+Read the weather stations of two cities' NGSI-v2 brokers into files through one mapping.
+
+<img src="https://img.shields.io/badge/format-ngsi--v2-b91c1c" alt="format: ngsi-v2" height="20" align="right"> **[NGSI-v2 mirror](examples/53-ngsi-v2-broker-mirror/example.md)** → `AirQualityObserved` `NoiseLevelObserved`
+
+Mirror a city's air quality and noise stations from its NGSI-v2 broker into an NGSI-LD broker every five minutes.
+
+<img src="https://img.shields.io/badge/format-ngsi--v2-b91c1c" alt="format: ngsi-v2" height="20" align="right"> **[NGSI-v2 scaffold](examples/54-ngsi-v2-scaffolded-mappings/example.md)** → `WeatherObserved` `AirQualityObserved` `NoiseLevelObserved`
+
+Let Cassiopeia write the mappings of three of a broker's entity types, review its notes, and run them.
+
+<img src="https://img.shields.io/badge/format-ngsi--v2-b91c1c" alt="format: ngsi-v2" height="20" align="right"> **[NGSI-v2 history](examples/55-ngsi-v2-temporal-history/example.md)** → `NoiseLevelObserved`
+
+Keep every reading of a city's noise stations from its NGSI-v2 broker in an NGSI-LD broker's temporal API, every five minutes.
+
+<img src="https://img.shields.io/badge/format-ngsi--v2-b91c1c" alt="format: ngsi-v2" height="20" align="right"> **[NGSI-v2 relationship](examples/56-ngsi-v2-relationship/example.md)** → `WasteContainer` `WasteContainerModel`
+
+Read a city's waste containers and their models from its NGSI-v2 broker, and write a relationship between them that resolves.
 
 <!-- examples:end -->
 

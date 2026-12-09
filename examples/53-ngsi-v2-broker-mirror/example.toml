@@ -1,0 +1,59 @@
+[example]
+title = "Mirroring an NGSI-v2 broker into an NGSI-LD broker"
+label = "NGSI-v2 mirror"
+summary = "Mirror a city's air quality and noise stations from its NGSI-v2 broker into an NGSI-LD broker every five minutes."
+formats = ["ngsi-v2"]
+models = ["AirQualityObserved", "NoiseLevelObserved"]
+
+[requirements]
+smart-data-models = true
+# The incremental read keeps a cursor, so a container run mounts a host folder for it.
+cursors = true
+
+# The page tells a reader to start this directory's own stack, an Andromeda broker and its PostgreSQL
+# server.
+[context-broker]
+compose = "docker-compose.yaml"
+url = "http://localhost:1056/"
+# The manifest writes with context "default", which the catalog resolves to the models' own repository
+# context. It defines both types, so a query for either bare type name needs it to expand the name.
+context = "https://raw.githubusercontent.com/smart-data-models/dataModel.Environment/master/context.jsonld"
+
+# Two cycles show what an incremental read does: the first reads every station, or those modified since
+# a position an earlier run left, and the second only what changed since the first. One interval plus
+# the grace covers the second cycle's reading and delivery, and the retries of a failed request.
+[schedule]
+cycles = 2
+interval = "5m"
+grace = "2m"
+
+[run]
+args = [
+    "map",
+    "--manifest",
+    "manifest.json5",
+]
+
+# The source is a broker, not a downloaded file, so there is no [[datasets]] block and the example is
+# live. Porto's broker is run by Associação Porto Digital for the City of Porto, whose open data portal
+# publishes its AirQualityObserved and NoiseLevelObserved entities under CC0 1.0 as the datasets
+# "Registos de qualidade do ar (rede de sensores da Porto Digital)" and "Registos de monitorização de
+# ruído (rede sensores da Porto Digital)".
+# https://dadosabertos.cm-porto.pt/dataset/urban-platform-air-quality
+# https://dadosabertos.cm-porto.pt/dataset/urban-platform-noise-level
+#
+# On 2026-12-09 the broker served 13 air quality and 17 noise stations. 4 and 9 of them still report,
+# every quarter of an hour for air quality and five to twenty minutes apart for noise. Without a
+# cursor, as in continuous integration, the first cycle writes every station. A cursor left by an
+# earlier run makes it read only the stations modified since, so the floors are what a run started
+# twenty minutes or more after the last one writes; a run started sooner can find fewer. The ids are
+# the stations of the Asprela campus, which the city's catalogue names and which still report.
+[[outputs]]
+broker-entities = "AirQualityObserved"
+at-least = 3
+contains = ["urn:ngsi-ld:AirQualityObserved:porto:environment:ubiwhere:5b97a1bde521e3053085c08c"]
+
+[[outputs]]
+broker-entities = "NoiseLevelObserved"
+at-least = 6
+contains = ["urn:ngsi-ld:NoiseLevelObserved:porto:noise:ubiwhere:5b86727f0dde591949ba500b"]

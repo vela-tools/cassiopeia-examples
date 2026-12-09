@@ -1,0 +1,27 @@
+{
+    version: "v1",
+    inputs: [
+        {
+            // The City of Porto's broker, read anonymously.
+            source: "https://broker.fiware.urbanplatform.portodigital.pt/v2",
+            format: "ngsi-v2",
+            // The list the scaffold wrote as reviewed/mappings.json5, each path taken from this
+            // manifest's folder. The read asks the broker for these three types alone.
+            mappings: [
+                { collection: "AirQualityObserved", mapping: "reviewed/AirQualityObserved.json5" },
+                { collection: "NoiseLevelObserved", mapping: "reviewed/NoiseLevelObserved.json5" },
+                { collection: "WeatherObserved", mapping: "reviewed/WeatherObserved.json5" },
+            ],
+        },
+    ],
+    output: {
+        target: "file",
+        directory: "out",
+        // The reviewed mappings bind published models, so default resolves each @context from the
+        // catalog.
+        context: "default",
+        validation: {
+            mode: "fail-when-schema",
+        },
+    },
+}

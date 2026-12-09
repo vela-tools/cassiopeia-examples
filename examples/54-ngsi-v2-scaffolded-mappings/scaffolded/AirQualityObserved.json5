@@ -1,0 +1,20 @@
+{
+    version: "v5",
+    entities: {
+        AirQualityObserved: {
+            id: "{% if entity.id is starting_with(pat='urn:ngsi-ld:') %}{{ entity.id | safe }}{% else %}urn:ngsi-ld:AirQualityObserved:{{ entity.id }}{% endif %}",
+            type: "AirQualityObserved",
+            scope: "{% if entity.servicePath and entity.servicePath is matching(pat='^(/[A-Za-z][A-Za-z0-9_]*)+$') %}{{ entity.servicePath }}{% endif %}",
+            co: { value: "{{ attributes.co.value }}" },
+            dateObserved: { value: "{{ attributes.dateObserved.value | percent_decode }}" },
+            location_: { value: "{{ attributes.location.value }}" },
+            no2: { value: "{{ attributes.no2.value }}" },
+            o3: { value: "{{ attributes.o3.value }}" },
+            pm10: { value: "{{ attributes.pm10.value }}" },
+            pm25: { value: "{{ attributes.pm25.value }}" },
+            name: { value: "{{ attributes.name.value | percent_decode }}" },
+            pm1: { value: "{{ attributes.pm1.value }}" },
+            temperature: { value: "{{ attributes.temperature.value }}" },
+        },
+    },
+}

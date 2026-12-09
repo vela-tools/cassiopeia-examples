@@ -1,0 +1,57 @@
+{
+    version: "v1",
+    inputs: [
+        {
+            // The City of Porto's broker, read anonymously.
+            source: "https://broker.fiware.urbanplatform.portodigital.pt/v2",
+            format: "ngsi-v2",
+            // The read asks the broker for this type alone.
+            mappings: [{ collection: "NoiseLevelObserved", mapping: "noise-level-observed.json5" }],
+            ngsiV2: {
+                // A Simple Query Language expression, which the broker reads as written: the unary name
+                // keeps the stations that have a name. The seven without one have reported nothing since
+                // June 2026. The read joins its own statements on dateModified to it with ;.
+                q: "name",
+                read: {
+                    incremental: {
+                        // The cursor keeps the latest modification time the read has written, and the
+                        // entities written at or just before it. It is a store named porto-noise-history
+                        // in the cursors folder, and it moves only after a whole cycle has been delivered.
+                        cursor: "porto-noise-history",
+                        // Where a cursor without a position starts: the stations modified in the hour
+                        // before the first cycle, which every station that still reports is. A changed
+                        // selection starts the read again from here too, so a station's reading older
+                        // than that is never stored a second time.
+                        initial: "1h",
+                    },
+                },
+            },
+        },
+    ],
+    output: {
+        target: "context-broker",
+        url: "http://localhost:1056/",
+        // Each changed station is sent to the temporal API, which keeps every reading as one more
+        // instance of LAeq. No tenant is named, so the output writes the destination's default tenant.
+        operation: "temporal",
+        // A cycle is held back until it has been read and mapped whole, then delivered. A cycle that
+        // fails sends nothing and moves no cursor, so the next cycle sends its readings once.
+        atomicity: "atomic",
+        // NoiseLevelObserved is a published model, so default resolves its @context from the catalog.
+        context: "default",
+        validation: {
+            mode: "fail-when-schema",
+        },
+    },
+    // A cycle every five minutes. The named stations report every five to ten minutes, so most cycles
+    // find something that changed, and a cycle that finds nothing sends nothing. A failed cycle is asked
+    // again from the same position.
+    schedule: {
+        mode: "every",
+        value: "5m",
+        retry: {
+            maxAttempts: 3,
+            backoff: "30s",
+        },
+    },
+}

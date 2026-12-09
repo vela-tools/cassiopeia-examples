@@ -1,0 +1,44 @@
+{
+    version: "v1",
+    inputs: [
+        {
+            // The City of Porto's broker, read anonymously. Its API root is the URL every request is
+            // addressed under, ending in /v2.
+            source: "https://broker.fiware.urbanplatform.portodigital.pt/v2",
+            format: "ngsi-v2",
+            // The read asks the broker for the types these entries name, so it fetches the weather
+            // stations alone, and routes each entity to the mapping of its type.
+            mappings: [{ collection: "WeatherObserved", mapping: "weather-observed.json5" }],
+            // Without an ngsiV2 block, the read takes the broker's default tenant and every service path,
+            // which is where Porto keeps its entities. A broker that keeps them in a tenant would name it
+            // with ngsiV2: { tenant: "smartcity" }, sent as Fiware-Service, and narrow the read to some
+            // service paths with servicePaths: ["/weather/#"], sent as Fiware-ServicePath.
+        },
+        {
+            // One dataset of the City of Heidelberg's data platform: each dataset is an API root of its
+            // own, behind a gateway that wants the dataset's key.
+            source: "https://api.datenplattform.heidelberg.de/ckan/or/environment/main/barani/v2",
+            format: "ngsi-v2",
+            // The key comes from the environment, so it is never written into this file, and a run
+            // without HEIDELBERG_BARANI_API_KEY set stops before anything is fetched.
+            headers: { "X-Gravitee-Api-Key": "${HEIDELBERG_BARANI_API_KEY}" },
+            mappings: [{ collection: "WeatherObserved", mapping: "weather-observed.json5" }],
+            ngsiV2: {
+                // The broker also serves its rain corrections as WeatherObserved entities, with ids
+                // such as urn:ngsiv2:RainCorrection:DE_Heidelberg_69117_35 and no location, which the
+                // model requires. The broker applies this regular expression to every id, so only the
+                // stations are read.
+                idPattern: "^urn:ngsiv2:WeatherObserved:",
+            },
+        },
+    ],
+    output: {
+        target: "file",
+        directory: "out",
+        // WeatherObserved is a published model, so default resolves its @context from the catalog.
+        context: "default",
+        validation: {
+            mode: "fail-when-schema",
+        },
+    },
+}

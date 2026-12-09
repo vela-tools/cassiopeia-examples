@@ -1,0 +1,29 @@
+{
+    version: "v5",
+    entities: {
+        AirQualityObserved: {
+            id: "{% if entity.id is starting_with(pat='urn:ngsi-ld:') %}{{ entity.id | safe }}{% else %}urn:ngsi-ld:AirQualityObserved:{{ entity.id }}{% endif %}",
+            type: "AirQualityObserved",
+            // Note: Smart Data Models of its name, which dataModel could name. Porto's stations follow
+            // dataModel.Environment/AirQualityObserved, so they are validated against its schema and
+            // written with its @context.
+            dataModel: "dataModel.Environment/AirQualityObserved",
+            scope: "{% if entity.servicePath and entity.servicePath is matching(pat='^(/[A-Za-z][A-Za-z0-9_]*)+$') %}{{ entity.servicePath }}{% endif %}",
+            co: { value: "{{ attributes.co.value }}" },
+            // Note: dateObserved is served as DateTime, Text and StructuredValue. Every station read serves
+            // a time, as DateTime or as Text, and the model requires a time, so it is read as one.
+            dateObserved: { value: "{{ attributes.dateObserved.value }}", valueType: "DateTime" },
+            // Notes: location is served as geo:json and StructuredValue, and is written as location_. Every
+            // station read serves geo:json, and the model requires location as a GeoProperty, so it is
+            // one, read from the record's geometry.
+            location: { type: "GeoProperty", value: "{{ attributes.location.geometry }}" },
+            no2: { value: "{{ attributes.no2.value }}" },
+            o3: { value: "{{ attributes.o3.value }}" },
+            pm10: { value: "{{ attributes.pm10.value }}" },
+            pm25: { value: "{{ attributes.pm25.value }}" },
+            name: { value: "{{ attributes.name.value | percent_decode }}" },
+            pm1: { value: "{{ attributes.pm1.value }}" },
+            temperature: { value: "{{ attributes.temperature.value }}" },
+        },
+    },
+}

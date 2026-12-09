@@ -1,0 +1,31 @@
+[example]
+title = "Writing the relationship between two entity types of an NGSI-v2 broker"
+label = "NGSI-v2 relationship"
+summary = "Read a city's waste containers and their models from its NGSI-v2 broker, and write a relationship between them that resolves."
+formats = ["ngsi-v2"]
+models = ["WasteContainer", "WasteContainerModel"]
+
+[requirements]
+smart-data-models = true
+
+[run]
+args = [
+    "map",
+    "--manifest",
+    "manifest.json5",
+]
+
+# The source is a broker, not a downloaded file, so there is no [[datasets]] block and the example is
+# live. Porto's broker is run by Associação Porto Digital for the City of Porto.
+#
+# On 2026-12-09 the broker served three entities of each type, unchanged since 2020 to 2023. Each
+# container points at a model of its own, and the ids are the pair the page quotes.
+[[outputs]]
+file = "out/WasteContainer.jsonld"
+at-least = 3
+contains = ["urn:ngsi-ld:WasteContainer:wastecontainer:5d9b137796c0fc75791beab4"]
+
+[[outputs]]
+file = "out/WasteContainerModel.jsonld"
+at-least = 3
+contains = ["urn:ngsi-ld:WasteContainerModel:wastecontainermodel:5d9b137796c0fc75791beab4"]

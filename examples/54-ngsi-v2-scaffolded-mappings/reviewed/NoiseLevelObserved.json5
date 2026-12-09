@@ -1,0 +1,26 @@
+{
+    version: "v5",
+    entities: {
+        NoiseLevelObserved: {
+            id: "{% if entity.id is starting_with(pat='urn:ngsi-ld:') %}{{ entity.id | safe }}{% else %}urn:ngsi-ld:NoiseLevelObserved:{{ entity.id }}{% endif %}",
+            type: "NoiseLevelObserved",
+            // Note: Smart Data Models of its name, which dataModel could name. Porto's stations follow
+            // dataModel.Environment/NoiseLevelObserved, so they are validated against its schema and
+            // written with its @context.
+            dataModel: "dataModel.Environment/NoiseLevelObserved",
+            scope: "{% if entity.servicePath and entity.servicePath is matching(pat='^(/[A-Za-z][A-Za-z0-9_]*)+$') %}{{ entity.servicePath }}{% endif %}",
+            LAeq: { value: "{{ attributes.LAeq.value }}" },
+            // Notes: dateObserved, dateObservedFrom and dateObservedTo are each served as types of several
+            // kinds. Every station read serves the three as times, as DateTime, and the model requires
+            // the two ends of the period as times, so each is read as one.
+            dateObserved: { value: "{{ attributes.dateObserved.value }}", valueType: "DateTime" },
+            dateObservedFrom: { value: "{{ attributes.dateObservedFrom.value }}", valueType: "DateTime" },
+            dateObservedTo: { value: "{{ attributes.dateObservedTo.value }}", valueType: "DateTime" },
+            // Notes: location is served as geo:json and StructuredValue, and is written as location_. Every
+            // station read serves geo:json, and the model requires location as a GeoProperty, so it is
+            // one, read from the record's geometry.
+            location: { type: "GeoProperty", value: "{{ attributes.location.geometry }}" },
+            name: { value: "{{ attributes.name.value | percent_decode }}" },
+        },
+    },
+}

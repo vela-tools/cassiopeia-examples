@@ -1,0 +1,30 @@
+{
+    version: "v5",
+    entities: {
+        wasteContainerModel: {
+            // Porto's container models have ids such as wastecontainermodel:5d9b137796c0fc75791beab4,
+            // which are wrapped as urn:ngsi-ld:WasteContainerModel:<id> (ETSI GS CIM 009 v1.9.1, clause
+            // 4.5.1), as waste-container.json5 wraps its own ids. A container's refWasteContainerModel
+            // names this id, so the two templates must wrap a value the same way, or the relationship
+            // points at nothing.
+            id: "{% if entity.id is starting_with(pat='urn:ngsi-ld:') %}{{ entity.id | safe }}{% else %}urn:ngsi-ld:WasteContainerModel:{{ entity.id }}{% endif %}",
+            dataModel: "dataModel.WasteManagement/WasteContainerModel",
+            scope: "{% if entity.servicePath and entity.servicePath is matching(pat='^(/[A-Za-z][A-Za-z0-9_]*)+$') %}{{ entity.servicePath }}{% endif %}",
+            // The model requires a name. Porto's is a street's, behind the prefix wastecontainermodel:.
+            name: { value: "{{ attributes.name.value }}" },
+            // The container's size, in metres.
+            height: { value: "{{ attributes.height.value }}" },
+            depth: { value: "{{ attributes.depth.value }}" },
+            // One of plastic, wood, metal and other, which Porto serves as the model has them.
+            madeOf: { value: "{{ attributes.madeOf.value }}" },
+            // Porto serves - where the manufacturer's model name is unknown, so it is left out.
+            modelName: { value: "{% if attributes.modelName.value and attributes.modelName.value != '-' %}{{ attributes.modelName.value }}{% endif %}" },
+            // Porto serves a volume of 0 on every model, a container that would hold nothing, so 0 is
+            // taken for an unknown volume and left out. The outer test leaves out a model without the
+            // attribute, where comparing the missing value would fail the template.
+            cargoVolume: { value: "{% if attributes.cargoVolume.value %}{% if attributes.cargoVolume.value > 0 %}{{ attributes.cargoVolume.value }}{% endif %}{% endif %}" },
+            // c_factor and offset_height are Porto's own, and no model defines them, so they are not
+            // written.
+        },
+    },
+}

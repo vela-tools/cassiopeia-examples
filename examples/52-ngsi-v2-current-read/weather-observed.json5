@@ -1,0 +1,48 @@
+{
+    version: "v5",
+    entities: {
+        weatherObserved: {
+            // An NGSI-LD id is a URI (ETSI GS CIM 009 v1.9.1, clause 4.5.1). Porto's ids are in the
+            // urn:ngsi-ld: namespace already, so they are kept, and `safe` keeps them from being encoded
+            // a second time. Heidelberg's are in a namespace of the city's own, so they are wrapped as
+            // urn:ngsi-ld:WeatherObserved:<id>, the id encoded as any value inserted into a URI is. The
+            // test runs on every id, since either broker could serve an id of the other kind.
+            id: "{% if entity.id is starting_with(pat='urn:ngsi-ld:') %}{{ entity.id | safe }}{% else %}urn:ngsi-ld:WeatherObserved:{{ entity.id }}{% endif %}",
+            dataModel: "dataModel.Weather/WeatherObserved",
+            // A service path is written as the scope only when every level starts with a letter, as a
+            // scope's levels must (clause 4.18): a scope that is no legal scope keeps its entity from
+            // being written, and the path / gives none. Heidelberg's stations are in /main/barani, which
+            // becomes their scope. Porto's broker is older than Orion 3.11.0 and serves no service path,
+            // so its stations get none.
+            scope: "{% if entity.servicePath and entity.servicePath is matching(pat='^(/[A-Za-z][A-Za-z0-9_]*)+$') %}{{ entity.servicePath }}{% endif %}",
+            // Orion refuses some characters in a value, so producers percent-encode text, and one of
+            // Porto's stations is named SMPC%20Porto. Text without an encoding is read unchanged.
+            name: { value: "{{ attributes.name.value | percent_decode }}" },
+            // Both brokers serve the location as geo:json, which the record gives as a GeoJSON geometry.
+            location: { type: "GeoProperty", value: "{{ attributes.location.geometry }}" },
+            // Heidelberg types the time as Text, Porto as DateTime. valueType reads either as a time.
+            dateObserved: { value: "{{ attributes.dateObserved.value }}", valueType: "DateTime" },
+            // Each reading is observed at dateObserved. Heidelberg's dateObserved also carries timestamp
+            // metadata, months older than its value on the stations that still report, so the value is
+            // read, not the metadata. unitCode is read from the attribute's metadata: Heidelberg gives
+            // one, and on Porto's stations the reference resolves to nothing and none is written.
+            temperature: {
+                value: "{{ attributes.temperature.value }}",
+                observedAt: "{{ attributes.dateObserved.value }}",
+                unitCode: "{{ attributes.temperature.metadata.unitCode.value }}",
+            },
+            atmosphericPressure: {
+                value: "{{ attributes.atmosphericPressure.value }}",
+                observedAt: "{{ attributes.dateObserved.value }}",
+                unitCode: "{{ attributes.atmosphericPressure.metadata.unitCode.value }}",
+            },
+            // relativeHumidity is left out: Porto serves it as a fraction and Heidelberg as a percentage,
+            // and the model's schema allows no value above 1.
+            //
+            // Porto serves some stations as transient entities, which its broker removes a day after
+            // their last update. Written as expiresAt, the destination drops them at the same moment
+            // (clause 4.22). A station without dateExpires gets no expiresAt.
+            expiresAt: "{{ entity.dateExpires }}",
+        },
+    },
+}

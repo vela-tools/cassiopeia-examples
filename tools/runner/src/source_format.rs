@@ -55,6 +55,8 @@ pub enum SourceFormat {
     #[serde(rename = "sensorthings")]
     #[strum(serialize = "sensorthings")]
     SensorThings,
+    /// An NGSI-v2 context broker, read through its API root.
+    NgsiV2,
 }
 
 #[cfg(test)]
@@ -99,6 +101,21 @@ mod tests {
 
         assert_eq!(declaration.map(|declaration| declaration.formats).ok(), Some(vec![SourceFormat::SensorThings]));
         assert_eq!(SourceFormat::SensorThings.to_string(), "sensorthings");
+    }
+
+    #[test]
+    fn ngsi_v2_is_read_and_printed_with_its_hyphen() {
+        let declaration: Result<Declaration, _> = toml::from_str("formats = [\"ngsi-v2\"]\n");
+
+        assert_eq!(declaration.map(|declaration| declaration.formats).ok(), Some(vec![SourceFormat::NgsiV2]));
+        assert_eq!(SourceFormat::NgsiV2.to_string(), "ngsi-v2");
+    }
+
+    #[test]
+    fn the_unhyphenated_ngsi_v2_token_is_rejected() {
+        let declaration: Result<Declaration, _> = toml::from_str("formats = [\"ngsiv2\"]\n");
+
+        assert!(declaration.is_err());
     }
 
     #[test]

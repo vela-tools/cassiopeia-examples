@@ -50,6 +50,7 @@ const fn colour(format: SourceFormat) -> &'static str {
         SourceFormat::NetCdf => "0369a1",
         SourceFormat::GeoPackage => "4d7c0f",
         SourceFormat::SensorThings => "4338ca",
+        SourceFormat::NgsiV2 => "b91c1c",
     }
 }
 
@@ -83,6 +84,16 @@ mod tests {
         assert_eq!(
             badge,
             r#"<img src="https://img.shields.io/badge/format-geojson-2563eb" alt="format: geojson" height="20" align="right">"#
+        );
+    }
+
+    #[test]
+    fn the_dash_in_ngsi_v2_is_doubled_in_its_badge() {
+        let badge = FormatBadge::from(SourceFormat::NgsiV2).to_string();
+
+        assert_eq!(
+            badge,
+            r#"<img src="https://img.shields.io/badge/format-ngsi--v2-b91c1c" alt="format: ngsi-v2" height="20" align="right">"#
         );
     }
 
