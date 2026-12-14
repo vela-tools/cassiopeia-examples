@@ -8,7 +8,9 @@
             id: "{% if readings %}urn:ngsi-ld:WaterObserved:thueringen-{{ thing.properties.station_id }}{% endif %}",
             dataModel: "dataModel.Environment/WaterObserved",
             name: { value: "{{ thing.name }}" },
-            description: { value: "Gauge on the {{ thing.properties.gewaesser }}" },
+            description: {
+                value: "Gauge on the {{ thing.properties.gewaesser }}",
+            },
             location: { type: "GeoProperty", value: "{{ location }}" },
             // The newest time among the gauge's readings. A record's readings are keyed by name, not
             // ordered by time, so the loop keeps the latest it meets; instants in UTC written the same way

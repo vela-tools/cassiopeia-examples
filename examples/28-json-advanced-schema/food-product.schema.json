@@ -2,10 +2,7 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "title": "FoodProduct",
     "type": "object",
-    "required": [
-        "id",
-        "type"
-    ],
+    "required": ["id", "type"],
     "properties": {
         "id": {
             "type": "string",
@@ -17,10 +14,7 @@
 
         "name": {
             "type": "object",
-            "required": [
-                "type",
-                "languageMap"
-            ],
+            "required": ["type", "languageMap"],
             "properties": {
                 "type": {
                     "const": "LanguageProperty"
@@ -37,10 +31,7 @@
 
         "brand": {
             "type": "object",
-            "required": [
-                "type",
-                "object"
-            ],
+            "required": ["type", "object"],
             "properties": {
                 "type": {
                     "const": "Relationship"
@@ -69,10 +60,7 @@
 
         "sugars": {
             "type": "object",
-            "required": [
-                "type",
-                "value"
-            ],
+            "required": ["type", "value"],
             "properties": {
                 "type": {
                     "const": "Property"
@@ -81,16 +69,11 @@
                     "type": "number"
                 },
                 "unitCode": {
-                    "enum": [
-                        "GRM"
-                    ]
+                    "enum": ["GRM"]
                 },
                 "level": {
                     "type": "object",
-                    "required": [
-                        "type",
-                        "vocab"
-                    ],
+                    "required": ["type", "vocab"],
                     "properties": {
                         "type": {
                             "const": "VocabProperty"
@@ -106,10 +89,7 @@
 
         "salt": {
             "type": "object",
-            "required": [
-                "type",
-                "value"
-            ],
+            "required": ["type", "value"],
             "properties": {
                 "type": {
                     "const": "Property"
@@ -118,9 +98,7 @@
                     "type": "number"
                 },
                 "unitCode": {
-                    "enum": [
-                        "GRM"
-                    ]
+                    "enum": ["GRM"]
                 },
                 "observedAt": {
                     "type": "string",
@@ -131,10 +109,7 @@
 
         "nutriScore": {
             "type": "object",
-            "required": [
-                "type",
-                "vocab"
-            ],
+            "required": ["type", "vocab"],
             "properties": {
                 "type": {
                     "const": "VocabProperty"
@@ -148,10 +123,7 @@
 
         "novaGroup": {
             "type": "object",
-            "required": [
-                "type",
-                "value"
-            ],
+            "required": ["type", "value"],
             "properties": {
                 "type": {
                     "const": "Property"
@@ -166,10 +138,7 @@
 
         "labels": {
             "type": "object",
-            "required": [
-                "type",
-                "valueList"
-            ],
+            "required": ["type", "valueList"],
             "properties": {
                 "type": {
                     "const": "ListProperty"
@@ -183,10 +152,7 @@
     "definitions": {
         "energyInstance": {
             "type": "object",
-            "required": [
-                "type",
-                "value"
-            ],
+            "required": ["type", "value"],
             "properties": {
                 "type": {
                     "const": "Property"
@@ -195,9 +161,7 @@
                     "type": "number"
                 },
                 "unitCode": {
-                    "enum": [
-                        "E14"
-                    ]
+                    "enum": ["E14"]
                 },
                 "datasetId": {
                     "type": "string",

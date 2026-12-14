@@ -7,10 +7,10 @@
             id: "urn:ngsi-ld:AirQualityObserved:vienna-{{ this['0'] }}",
             dataModel: "dataModel.Environment/AirQualityObserved",
             // Each pollutant has its own time column, written "11.11.2026, 09:30" in Vienna local time
-            // whatever its MESZ label says, with midnight as 24:00 of the day before. The template rebuilds
-            // it as an RFC 9557 local time with the zone appended, which the DateTime reading converts to UTC.
+            // whatever its MESZ label says, with midnight as 24:00 of the day before. as_datetime reads it in
+            // the zone the dialect states, 24:00 as the end of its day, and writes it in UTC.
             dateObserved: {
-                value: "{% set p = this['Zeit-NO2 MESZ'] | split(pat=', ') %}{% set d = p[0] | split(pat='.') %}{% if p[1] == '24:00' %}{{ (d[2] ~ '-' ~ d[1] ~ '-' ~ d[0] ~ 'T00:00:00Z') | date_shift(seconds=86400, format='%Y-%m-%dT%H:%M:%S') }}{% else %}{{ d[2] }}-{{ d[1] }}-{{ d[0] }}T{{ p[1] }}:00{% endif %}[Europe/Vienna]",
+                value: "{{ this['Zeit-NO2 MESZ'] | as_datetime(format='%d.%m.%Y, %H:%M') }}",
                 valueType: "DateTime",
             },
             // The three header rows join into one field name per column: NO2 over HMW (the half-hour
@@ -20,7 +20,7 @@
                 value: "{% set v = this['NO2 HMW µg/m³'] %}{% if v is number and v >= 0 %}{{ v }}{% endif %}",
                 // GQ is the UN/CEFACT Common Code for microgram per cubic metre.
                 unitCode: "GQ",
-                observedAt: "{% set p = this['Zeit-NO2 MESZ'] | split(pat=', ') %}{% set d = p[0] | split(pat='.') %}{% if p[1] == '24:00' %}{{ (d[2] ~ '-' ~ d[1] ~ '-' ~ d[0] ~ 'T00:00:00Z') | date_shift(seconds=86400, format='%Y-%m-%dT%H:%M:%S') }}{% else %}{{ d[2] }}-{{ d[1] }}-{{ d[0] }}T{{ p[1] }}:00{% endif %}[Europe/Vienna]",
+                observedAt: "{{ this['Zeit-NO2 MESZ'] | as_datetime(format='%d.%m.%Y, %H:%M') }}",
             },
         },
     },

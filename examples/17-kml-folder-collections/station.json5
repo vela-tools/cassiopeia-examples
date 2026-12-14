@@ -7,12 +7,15 @@
             // the anchored strip removes the "Citi Bike" prefix and the punctuation and non-breaking space that
             // follow it, leaving the intersection the station sits on. ascii_id then cleans the name to an identifier segment, so
             // "W 15 St & 10 Ave" gives W15St10Ave.
-            id: "urn:ngsi-ld:CitiBikeStation:{{ citi_bike_stations.properties.name | regex_replace(pattern='^Citi Bike[^0-9A-Za-z]+', rep='') | trim | ascii_id }}",
+            id: "urn:ngsi-ld:CitiBikeStation:{{ citi_bike_stations.properties.name | regex_replace(pattern='^Citi Bike[^0-9A-Za-z]+', rep='') | ascii_id }}",
             type: "CitiBikeStation",
             name: {
                 value: "{{ citi_bike_stations.properties.name | regex_replace(pattern='^Citi Bike[^0-9A-Za-z]+', rep='') | trim }}",
             },
-            location: { type: "GeoProperty", value: "{{ citi_bike_stations.geometry }}" },
+            location: {
+                type: "GeoProperty",
+                value: "{{ citi_bike_stations.geometry }}",
+            },
         },
     },
 }

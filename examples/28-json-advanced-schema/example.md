@@ -68,7 +68,7 @@ The `FoodProduct` attributes cover different parts of the normalized shape:
 - `novaGroup` is an ordinary integer Property.
 - `labels` is a ListProperty whose ordered tags are stored in `valueList` (clause 4.5.21).
 
-`unitCode` values come from the `cefact-units` crate: `GRM` for gram and `E14` for kilocalorie. Cassiopeia silently drops a code it cannot parse. Where no Common Code exists, it emits no `unitCode`.
+`GRM` is the UN/CEFACT Common Code for gram and `E14` for kilocalorie. A `unitCode` that is no code is left out with a `transform-unit-code-unknown` warning; where no Common Code exists, the mapping declares none.
 
 ## Author the schema
 
@@ -78,10 +78,7 @@ The [food-product.schema.json](food-product.schema.json) schema uses draft-07 an
 {
     "name": {
         "type": "object",
-        "required": [
-            "type",
-            "languageMap"
-        ],
+        "required": ["type", "languageMap"],
         "properties": {
             "type": {
                 "const": "LanguageProperty"
@@ -97,10 +94,7 @@ The [food-product.schema.json](food-product.schema.json) schema uses draft-07 an
     },
     "salt": {
         "type": "object",
-        "required": [
-            "type",
-            "value"
-        ],
+        "required": ["type", "value"],
         "properties": {
             "type": {
                 "const": "Property"
@@ -109,9 +103,7 @@ The [food-product.schema.json](food-product.schema.json) schema uses draft-07 an
                 "type": "number"
             },
             "unitCode": {
-                "enum": [
-                    "GRM"
-                ]
+                "enum": ["GRM"]
             },
             "observedAt": {
                 "type": "string",
@@ -135,10 +127,7 @@ The [food-product.schema.json](food-product.schema.json) schema uses draft-07 an
     },
     "nutriScore": {
         "type": "object",
-        "required": [
-            "type",
-            "vocab"
-        ],
+        "required": ["type", "vocab"],
         "properties": {
             "type": {
                 "const": "VocabProperty"
@@ -151,10 +140,7 @@ The [food-product.schema.json](food-product.schema.json) schema uses draft-07 an
     },
     "sugars": {
         "type": "object",
-        "required": [
-            "type",
-            "value"
-        ],
+        "required": ["type", "value"],
         "properties": {
             "type": {
                 "const": "Property"
@@ -163,16 +149,11 @@ The [food-product.schema.json](food-product.schema.json) schema uses draft-07 an
                 "type": "number"
             },
             "unitCode": {
-                "enum": [
-                    "GRM"
-                ]
+                "enum": ["GRM"]
             },
             "level": {
                 "type": "object",
-                "required": [
-                    "type",
-                    "vocab"
-                ],
+                "required": ["type", "vocab"],
                 "properties": {
                     "type": {
                         "const": "VocabProperty"
@@ -247,7 +228,11 @@ The [food-product.json5](food-product.json5) mapping carries no `schema` field. 
             // A Relationship links the product to its brand by URN (clause 4.5.3). No Brand entity is
             // materialised, the relationship carries only the object URN. A brand holds spaces, commas and
             // accents, so ascii_id cleans it into an identifier segment instead of percent-encoding it.
-            brand: { type: "Relationship", object: "urn:ngsi-ld:Brand:{{ brands | ascii_id }}", objectType: "Brand" },
+            brand: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Brand:{{ brands | ascii_id }}",
+                objectType: "Brand",
+            },
             // Energy is reported both per 100 g and per serving. One attribute name with one instance per
             // basis, each tagged with its own datasetId (clause 4.5.5), keeps the two side by side rather
             // than overwriting. Per-serving is often absent, so a product frequently yields one instance.
@@ -289,7 +274,10 @@ The [food-product.json5](food-product.json5) mapping carries no `schema` field. 
             },
             // The Nutri-Score grade is a controlled-vocabulary term, not free text. A VocabProperty stores
             // the IRI that identifies the grade under vocab (clause 4.5.20) rather than a loose letter.
-            nutriScore: { type: "VocabProperty", vocab: "https://example.org/nutriscore/{{ nutriscore_grade }}" },
+            nutriScore: {
+                type: "VocabProperty",
+                vocab: "https://example.org/nutriscore/{{ nutriscore_grade }}",
+            },
             // The NOVA processing group, an integer 1-4, as a plain Property.
             novaGroup: { value: "{{ nova_group }}" },
             // The product's label tags are an ordered list of terms. A ListProperty keeps them as the
@@ -406,9 +394,7 @@ Normalized validation can catch metadata that a simplified check cannot see. Cha
 
 ```json
 "unitCode": {
-    "enum": [
-        "KGM"
-    ]
+    "enum": ["KGM"]
 }
 ```
 

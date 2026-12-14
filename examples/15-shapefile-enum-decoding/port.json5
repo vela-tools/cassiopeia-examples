@@ -3,8 +3,9 @@
     entities: {
         port: {
             // The World Port Index gives every port a stable numeric index; it is a whole number stored as a
-            // float in the .dbf, so the int filter drops the trailing zeros before it becomes the URN.
-            id: "urn:ngsi-ld:Port:{{ properties.INDEX_NO | int }}",
+            // float in the .dbf, so as_integer reads the whole number, which a URI template would otherwise
+            // write as 61090.0.
+            id: "urn:ngsi-ld:Port:{{ properties.INDEX_NO | as_integer }}",
             type: "Port",
             name: { value: "{{ properties.PORT_NAME }}" },
             // The shapefile feature already carries a point geometry, reprojected to WGS84 on ingest, so it
@@ -12,7 +13,10 @@
             location: { type: "GeoProperty", value: "{{ geometry }}" },
             // The country is a two-letter code.
             alpha2CountryCode: { value: "{{ properties.COUNTRY }}" },
-            regionNumber: { value: "{{ properties.REGION_NO | int }}" },
+            regionNumber: {
+                value: "{{ properties.REGION_NO }}",
+                as: "integer",
+            },
             // The index codes each harbour's configuration with a two-letter token; the mapping turns it
             // into a readable value. Each branch only sets the label and one guarded expression prints it,
             // so an unknown or absent code renders nothing and leaves the attribute off. A branch that
@@ -31,7 +35,10 @@
             },
             // The mean tidal range in metres; MTR is the UN/CEFACT Common Code for metre (ETSI GS CIM 009
             // v1.9.1 clause 4.5.2.2).
-            tidalRange: { value: "{{ properties.TIDE_RANGE }}", unitCode: "MTR" },
+            tidalRange: {
+                value: "{{ properties.TIDE_RANGE }}",
+                unitCode: "MTR",
+            },
             // A facility flag: the index marks a medical facility with "Y", its absence with "N" or nothing,
             // so the attribute is present and true only where one is recorded. The template renders text,
             // so `as: "boolean"` reads it as the boolean it spells.

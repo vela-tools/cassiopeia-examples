@@ -15,7 +15,10 @@
                 type: "GeoProperty",
                 value: {
                     type: "Point",
-                    coordinates: ["{{ geo_point | split(pat=', ') | last }}", "{{ geo_point | split(pat=', ') | first }}"],
+                    coordinates: [
+                        "{{ geo_point | split(pat=', ') | last }}",
+                        "{{ geo_point | split(pat=', ') | first }}",
+                    ],
                 },
             },
             no2: {

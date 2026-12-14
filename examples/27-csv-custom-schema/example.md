@@ -31,10 +31,14 @@ The counts change as the archive changes, currently around 6,354 planets and 4,7
 The distance and sky coordinates describe the star, not the planet, so they belong on `Star`. Each `ExoPlanet` keeps its own orbital and physical values and points to its host with a plain `hostStar` relationship:
 
 ```json5
-hostStar: { type: "Relationship", object: "urn:ngsi-ld:Star:{{ hostname | ascii_id }}", objectType: "Star" },
+hostStar: {
+    type: "Relationship",
+    object: "urn:ngsi-ld:Star:{{ hostname | ascii_id }}",
+    objectType: "Star",
+},
 ```
 
-Unlike [example 20](../20-csv-at-context/example.md#the-synthetic-host-star), which builds the star from the planet's own row with a second entity template, this run reads stars from their own dataset. The relationship supplies only the target URN; the second input creates the `Star` entity with that ID. A name holds spaces and punctuation, which a URI template would percent-encode, so both mappings clean `hostname` with the [`ascii_id`](https://vela-tools.github.io/cassiopeia/docs/guides/templates#identifier-segments) filter, and `HD 330075` becomes `urn:ngsi-ld:Star:HD330075` on both sides. The mappings are in [planet.json5](planet.json5) and [star.json5](star.json5).
+Unlike [example 20](../20-csv-at-context/example.md#the-host-star-as-a-second-entity-template), which builds the star from the planet's own row with a second entity template, this run reads stars from their own dataset. The relationship supplies only the target URN; the second input creates the `Star` entity with that ID. A name holds spaces and punctuation, which a URI template would percent-encode, so both mappings clean `hostname` with the [`ascii_id`](https://vela-tools.github.io/cassiopeia/docs/guides/templates#identifier-segments) filter, and `HD 330075` becomes `urn:ngsi-ld:Star:HD330075` on both sides. The mappings are in [planet.json5](planet.json5) and [star.json5](star.json5).
 
 ## Author the schemas
 
@@ -47,13 +51,7 @@ Cassiopeia checks each NGSI-LD entity against the JSON Schema for its type. By d
     "$schema": "http://json-schema.org/draft-07/schema#",
     "title": "ExoPlanet",
     "type": "object",
-    "required": [
-        "id",
-        "type",
-        "hostStar",
-        "discoveryMethod",
-        "discoveryYear"
-    ],
+    "required": ["id", "type", "hostStar", "discoveryMethod", "discoveryYear"],
     "properties": {
         "hostStar": {
             "type": "string",
@@ -75,11 +73,7 @@ Cassiopeia checks each NGSI-LD entity against the JSON Schema for its type. By d
     "$schema": "http://json-schema.org/draft-07/schema#",
     "title": "Star",
     "type": "object",
-    "required": [
-        "id",
-        "type",
-        "numberOfPlanets"
-    ],
+    "required": ["id", "type", "numberOfPlanets"],
     "properties": {
         "stellarTemperature": {
             "type": "number",

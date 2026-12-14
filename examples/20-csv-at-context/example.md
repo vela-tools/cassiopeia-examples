@@ -30,7 +30,7 @@ pl_name,hostname,discoverymethod,disc_year,pl_orbper,pl_rade,pl_bmasse,pl_eqt,pl
 "Kepler-1513 b","Kepler-1513","Transit",2016,160.88420,8.59400,48.30991786,,0.306000,5491.00,0.95000,0.94300,"G V",2,349.24700,289.7917561,39.2852655
 ```
 
-The planet name contains a space, so Cassiopeia cleans it before using it in a URN. The empty eighth column is the equilibrium temperature, which is not available for this planet. The columns from `st_teff` onward describe the host star, `Kepler-1513`, and repeat on every planet in that system.
+The planet name contains a space, which the mapping's `ascii_id` filter drops from the identifier; without it the URI template would percent-encode it. The empty eighth column is the equilibrium temperature, which is not available for this planet. The columns from `st_teff` onward describe the host star, `Kepler-1513`, and repeat on every planet in that system.
 
 ## Author the `@context`
 
@@ -64,10 +64,14 @@ The complete mapping is in [planet.json5](planet.json5). It declares the model n
 The empty cells need **no guard**. A blank CSV cell is read as missing, so the attribute that reads it has no value and the entity is written without that field. This differs from the [parking example](../05-geojson-attribute-guards/example.md#drop-an-attribute-when-the-source-is-invalid), where a guard rejects the real value `-1` because the model disallows it. Here only absence needs handling. In particular, `eccentricity` can legitimately be `0`; a truthiness test such as `{% if pl_orbeccen %}` would treat that value as false and discard circular orbits. Leaving it unguarded preserves zero while still dropping blanks:
 
 ```json5
-eccentricity: { value: "{{ pl_orbeccen }}", as: "number", unitCode: "C62" },
+eccentricity: {
+    value: "{{ pl_orbeccen }}",
+    as: "number",
+    unitCode: "C62",
+},
 ```
 
-## The synthetic host star
+## The host star as a second entity template
 
 The host star is described by the same row as its planet, so the mapping declares it as a second entity template, `star`, beside `exoPlanet`. The planet's `hostStar` attribute is a **relationship** that reads `{{ ids.star }}`, the identifier the record gives the `star` entity, so the link names the star without repeating its `id` ([Link the entities of a record](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#link-the-entities-of-a-record)):
 
@@ -75,20 +79,28 @@ The host star is described by the same row as its planet, so the mapping declare
 exoPlanet: {
     id: "urn:ngsi-ld:ExoPlanet:{{ pl_name | ascii_id }}",
     type: "ExoPlanet",
-    hostStar: { type: "Relationship", object: "{{ ids.star }}", objectType: "Star" },
+    hostStar: {
+        type: "Relationship",
+        object: "{{ ids.star }}",
+        objectType: "Star",
+    },
     // ...
 },
 star: {
     id: "urn:ngsi-ld:Star:{{ hostname | ascii_id }}",
     type: "Star",
     // UN/CEFACT Common Code for kelvin.
-    stellarTemperature: { value: "{{ st_teff }}", as: "number", unitCode: "KEL" },
+    stellarTemperature: {
+        value: "{{ st_teff }}",
+        as: "number",
+        unitCode: "KEL",
+    },
     // ... stellarRadius, stellarMass, spectralType, numberOfPlanets,
     //     distance, rightAscension, declination
 },
 ```
 
-Both entity templates read the same row, so the input produces two entity types: the planet keeps its `hostStar` link, and the star is emitted separately. Both `id` templates clean the name with `ascii_id`, which keeps only URN-safe characters ([Identifier segments](https://vela-tools.github.io/cassiopeia/docs/guides/templates#identifier-segments)): `Kepler-1513 b` becomes `urn:ngsi-ld:ExoPlanet:Kepler-1513b`, and `HD 330075` becomes `urn:ngsi-ld:Star:HD330075`. The link needs no matching on top of that, because `ids.star` is the very identifier the `star` template rendered. A star with several planets appears on several rows, and the records that render the same star `id` merge into one entity, as in the [synthetic-entities example](../13-json-synthetic-entities/example.md).
+Both entity templates read the same row, so the input produces two entity types: the planet keeps its `hostStar` link, and the star is emitted separately. Both `id` templates clean the name with `ascii_id`, which keeps only letters, digits, `-` and `_` ([Identifier segments](https://vela-tools.github.io/cassiopeia/docs/guides/templates#identifier-segments)): `Kepler-1513 b` becomes `urn:ngsi-ld:ExoPlanet:Kepler-1513b`, and `HD 330075` becomes `urn:ngsi-ld:Star:HD330075`. The link needs no matching on top of that, because `ids.star` is the very identifier the `star` template rendered. A star with several planets appears on several rows, and the records that render the same star `id` merge into one entity, as in the [synthetic-entities example](../13-json-synthetic-entities/example.md).
 
 The distance and sky coordinates describe the star, not the planet, so they belong on `Star`. The planet mapping keeps only planet-specific values.
 

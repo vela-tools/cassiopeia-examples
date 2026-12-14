@@ -10,7 +10,9 @@
             id: "{% if readings %}urn:ngsi-ld:WaterObserved:thueringen-{{ thing.properties.station_id }}{% endif %}",
             dataModel: "dataModel.Environment/WaterObserved",
             name: { value: "{{ thing.name }}" },
-            description: { value: "Gauge on the {{ thing.properties.gewaesser }}" },
+            description: {
+                value: "Gauge on the {{ thing.properties.gewaesser }}",
+            },
             // The GeoJSON geometry of the Thing's Location, which a GeoProperty takes as it is.
             location: { type: "GeoProperty", value: "{{ location }}" },
             // WaterObserved requires dateObserved. The water level's time is used, and the discharge's when
@@ -24,11 +26,12 @@
             // missing field, so the guards leave the attribute out of a record without a water level, and
             // out of one whose Observation the server served with a null result. The inner one tests
             // whether the result is defined rather than whether it is truthy, which would drop a level of
-            // 0, and it needs the outer one: a test on a field of a missing reading fails too. The model's
-            // waterLevel has a minimum of 0, and a gauge near its zero can report a little below it, which
-            // would fail validation and stop the run, so a negative level is left out as well.
+            // 0; a condition reads a field of a missing reading as missing, so the same test covers a record
+            // without a water level. The model's waterLevel has a minimum of 0, and a gauge near its zero
+            // can report a little below it, which would fail validation and stop the run, so a negative
+            // level is left out as well.
             waterLevel: {
-                value: "{% if readings.W %}{% if readings.W.result is defined and readings.W.result >= 0 %}{{ readings.W.result / 100 }}{% endif %}{% endif %}",
+                value: "{% if readings.W.result is defined and readings.W.result >= 0 %}{{ readings.W.result / 100 }}{% endif %}",
                 observedAt: "{{ readings.W.time }}",
                 unitCode: "MTR",
             },
@@ -37,7 +40,7 @@
             // and unitCode is resolved even when the value is not, hence the guard on it. The model's flow
             // has a minimum of 0 as well, so a negative discharge is left out.
             flow: {
-                value: "{% if readings.Q %}{% if readings.Q.result is defined and readings.Q.result >= 0 %}{{ readings.Q.result }}{% endif %}{% endif %}",
+                value: "{% if readings.Q.result is defined and readings.Q.result >= 0 %}{{ readings.Q.result }}{% endif %}",
                 observedAt: "{{ readings.Q.time }}",
                 unitCode: "{% if readings.Q %}{{ readings.Q.unit | cefact_unit }}{% endif %}",
             },

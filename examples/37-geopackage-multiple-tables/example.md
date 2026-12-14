@@ -104,7 +104,7 @@ The state table holds each state twice. Sixteen rows carry `GF` 9, with structur
 id: "{% if properties.GF == 9 %}urn:ngsi-ld:FederalState:{{ properties.ARS }}{% endif %}",
 ```
 
-The guard sits around the whole identifier, so a template that renders nothing names no entity: Cassiopeia skips the record and counts one `expander-id-absent` warning per skipped row (see [Choose the entity identity](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#choose-the-entity-identity)). The run therefore reports nine warnings by design, and writes sixteen `FederalState` entities. The district and municipality tables hold `GF` 9 only, so they need no guard.
+The guard sits around the whole identifier, so a template that renders nothing names no entity: Cassiopeia skips the record and counts it under `expander-id-absent` (see [Choose the entity identity](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#choose-the-entity-identity)). The run therefore reports that warning for `federalState` with a count of nine by design, and writes sixteen `FederalState` entities. The district and municipality tables hold `GF` 9 only, so they need no guard.
 
 ## Linking the levels
 

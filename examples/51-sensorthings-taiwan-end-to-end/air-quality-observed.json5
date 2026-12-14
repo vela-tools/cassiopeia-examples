@@ -10,8 +10,14 @@
             // featuresOfInterest. For a sensor that stays put it repeats the sensor's point; for one that
             // moves, it would place each reading. Without an observedAt it is kept once, from the entity's
             // first record. The reading's key, PM2.5, holds a dot, so it is read with brackets.
-            location: { type: "GeoProperty", value: "{{ readings['PM2.5'].featureOfInterest.feature }}" },
-            dateObserved: { value: "{{ readings['PM2.5'].time }}", valueType: "DateTime" },
+            location: {
+                type: "GeoProperty",
+                value: "{{ readings['PM2.5'].featureOfInterest.feature }}",
+            },
+            dateObserved: {
+                value: "{{ readings['PM2.5'].time }}",
+                valueType: "DateTime",
+            },
             // The model's pm25 has a minimum of 0, which a faulty sensor's reading can fall below.
             pm25: {
                 value: "{% if readings['PM2.5'].result >= 0 %}{{ readings['PM2.5'].result }}{% endif %}",

@@ -148,7 +148,7 @@ dataModel: "dataModel.Environment/WaterObserved",
 
 ```json5
 waterLevel: {
-    value: "{% if readings.W %}{% if readings.W.result is defined and readings.W.result >= 0 %}{{ readings.W.result / 100 }}{% endif %}{% endif %}",
+    value: "{% if readings.W.result is defined and readings.W.result >= 0 %}{{ readings.W.result / 100 }}{% endif %}",
     observedAt: "{{ readings.W.time }}",
     unitCode: "MTR",
 },
@@ -158,7 +158,7 @@ A template whose whole output is one `{{ }}` expression keeps the type of that e
 
 ```json5
 flow: {
-    value: "{% if readings.Q %}{% if readings.Q.result is defined and readings.Q.result >= 0 %}{{ readings.Q.result }}{% endif %}{% endif %}",
+    value: "{% if readings.Q.result is defined and readings.Q.result >= 0 %}{{ readings.Q.result }}{% endif %}",
     observedAt: "{{ readings.Q.time }}",
     unitCode: "{% if readings.Q %}{{ readings.Q.unit | cefact_unit }}{% endif %}",
 },
@@ -168,7 +168,7 @@ A filter fails on a missing field, and `unitCode` is resolved even when the valu
 
 ## Readings without a usable result
 
-The server serves some newest Observations with `"result": null`. Cassiopeia leaves a member served as `null` out of the record, so such a gauge still has a reading, only without `result`. When this was written, 23 of the 127 water levels looked like that. A plain reference such as `{{ readings.W.result }}` resolves to nothing there, and the attribute is left out. Arithmetic is stricter: `readings.W.result / 100` fails on a missing field, and the run would report every such gauge. The inner guard tests `is defined` rather than the value itself, because `{% if readings.W.result %}` would also drop a water level of exactly `0`. The outer guard covers a gauge with no water level reading at all, where even the `is defined` test fails. In the range read of [example 44](../44-sensorthings-range-read/example.md), every record is missing one of the two readings.
+The server serves some newest Observations with `"result": null`. Cassiopeia leaves a member served as `null` out of the record, so such a gauge still has a reading, only without `result`. When this was written, 23 of the 127 water levels looked like that. A plain reference such as `{{ readings.W.result }}` resolves to nothing there, and the attribute is left out. Arithmetic is stricter: `readings.W.result / 100` fails on a missing field, and the run would report every such gauge. The guard tests `is defined` rather than the value itself, because `{% if readings.W.result %}` would also drop a water level of exactly `0`. It also covers a gauge with no water level reading at all, since a condition reads a field of a missing reading as missing ([Read the record](https://vela-tools.github.io/cassiopeia/docs/guides/templates#read-the-record)). In the range read of [example 44](../44-sensorthings-range-read/example.md), every record is missing one of the two readings.
 
 `WaterObserved` also gives `waterLevel` and `flow` a minimum of 0. A gauge reads relative to its own zero, and a gauge near that zero can report a value a little below it. Such a value fails validation, and under `fail-when-schema` a single invalid entity stops the run. The inner guard therefore also leaves out a negative value, and the entity is written without that attribute. `flow` carries the same two guards as `waterLevel`, for the same reasons.
 

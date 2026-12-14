@@ -8,9 +8,21 @@
             id: "urn:ngsi-ld:Flight:{{ this[0] }}-{{ this[2] }}-{{ this[4] }}",
             dataModel: "dataModel.Aeronautics/Flight",
             // Four relationships, each keyed on the id the source row carries.
-            belongsToAirline: { type: "Relationship", object: "urn:ngsi-ld:Airline:{{ this[1] }}", objectType: "Airline" },
-            departsFromAirport: { type: "Relationship", object: "urn:ngsi-ld:Airport:{{ this[3] }}", objectType: "Airport" },
-            arrivesToAirport: { type: "Relationship", object: "urn:ngsi-ld:Airport:{{ this[5] }}", objectType: "Airport" },
+            belongsToAirline: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Airline:{{ this[1] }}",
+                objectType: "Airline",
+            },
+            departsFromAirport: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Airport:{{ this[3] }}",
+                objectType: "Airport",
+            },
+            arrivesToAirport: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Airport:{{ this[5] }}",
+                objectType: "Airport",
+            },
             // Every aircraft the route flies, not just the first. A ListRelationship reads the equipment
             // field as a list of ids: `tokens` splits its space-separated codes, `each` fans them out into
             // one object each, and they are emitted under a single `objectList`. This is a newer NGSI-LD
@@ -18,7 +30,10 @@
             // validate against that schema.
             hasAircraftModel: {
                 type: "ListRelationship",
-                objectList: { each: "{{ this[8] | tokens }}", object: "urn:ngsi-ld:AircraftModel:{{ item }}" },
+                objectList: {
+                    each: "{{ this[8] | tokens }}",
+                    object: "urn:ngsi-ld:AircraftModel:{{ item }}",
+                },
                 objectType: "AircraftModel",
             },
         },

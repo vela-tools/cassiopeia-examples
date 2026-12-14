@@ -7,7 +7,11 @@
             // the same Flight entity.
             id: "urn:ngsi-ld:Flight:{{ this[0] }}-{{ this[2] }}-{{ this[4] }}",
             dataModel: "dataModel.Aeronautics/Flight",
-            belongsToAirline: { type: "Relationship", object: "urn:ngsi-ld:Airline:{{ this[1] }}", objectType: "Airline" },
+            belongsToAirline: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Airline:{{ this[1] }}",
+                objectType: "Airline",
+            },
             // Keep both airport links under one name as two instances that differ by datasetId (ETSI GS
             // CIM 009 v1.9.1 clause 4.5.5). Both links target an Airport; the datasetId records whether
             // the link is for the departure or arrival airport.

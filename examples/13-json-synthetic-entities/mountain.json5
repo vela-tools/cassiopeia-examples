@@ -27,25 +27,31 @@
             },
             // The coordinate is a sexagesimal pair, "27°59′17″N 86°55′30″E"; dms_point parses it into a
             // GeoJSON Point in longitude-latitude order for the GeoProperty.
-            location: { type: "GeoProperty", value: "{{ dms_point(value=coordinates) }}" },
+            location: {
+                type: "GeoProperty",
+                value: "{{ dms_point(value=coordinates) }}",
+            },
             // A peak points at the massif it rises from, another Mountain in this very dataset, keyed on
             // that parent's primary name cleaned the same way as the id above. The highest summits carry an
-            // em dash for "no parent"; the guard holds the whole identifier, prefix included, so the
-            // relationship is omitted there rather than pointing at a placeholder.
+            // em dash for "no parent", which ascii_id cleans to nothing, so the identifier resolves to
+            // nothing and the relationship is left out rather than pointing at a placeholder.
             parentMountain: {
                 type: "Relationship",
-                object: "{% if parent_mountain is matching(pat='[A-Za-z]') %}urn:ngsi-ld:Mountain:{{ parent_mountain | ascii_id }}{% endif %}",
+                object: "urn:ngsi-ld:Mountain:{{ parent_mountain | ascii_id }}",
                 objectType: "Mountain",
             },
             // The relationship reads the identifiers of the country entity below, one per country token.
-            hasCountry: { type: "ListRelationship", objectList: "{{ ids.country }}", objectType: "Country" },
+            hasCountry: {
+                type: "ListRelationship",
+                objectList: "{{ ids.country }}",
+                objectType: "Country",
+            },
         },
-        // The country field is a comma-separated list. Each token is materialised as a Country entity in
-        // the same run: `each` fans the list out into one entity per name, and the mountain's `hasCountry`
-        // links to every one of them. No separate country dataset is needed; the countries are synthesised
-        // here.
+        // The country field is a comma-separated list. Each name becomes a Country entity in the same
+        // run: `each` fans the list out into one entity per name, and the mountain's `hasCountry` links
+        // to every one of them. No separate country dataset is needed.
         country: {
-            each: "{{ country_or_region | tokens }}",
+            each: "{{ country_or_region | split(pat=', ') }}",
             id: "urn:ngsi-ld:Country:{{ item }}",
             type: "Country",
             name: { value: "{{ item }}" },

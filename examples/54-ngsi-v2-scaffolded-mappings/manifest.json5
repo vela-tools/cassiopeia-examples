@@ -8,9 +8,18 @@
             // The list the scaffold wrote as reviewed/mappings.json5, each path taken from this
             // manifest's folder. The read asks the broker for these three types alone.
             mappings: [
-                { collection: "AirQualityObserved", mapping: "reviewed/AirQualityObserved.json5" },
-                { collection: "NoiseLevelObserved", mapping: "reviewed/NoiseLevelObserved.json5" },
-                { collection: "WeatherObserved", mapping: "reviewed/WeatherObserved.json5" },
+                {
+                    collection: "AirQualityObserved",
+                    mapping: "reviewed/AirQualityObserved.json5",
+                },
+                {
+                    collection: "NoiseLevelObserved",
+                    mapping: "reviewed/NoiseLevelObserved.json5",
+                },
+                {
+                    collection: "WeatherObserved",
+                    mapping: "reviewed/WeatherObserved.json5",
+                },
             ],
         },
     ],

@@ -24,9 +24,15 @@
             },
             // A serial number is a code, such as 0021924037 with its leading zeros, and the model gives it as
             // text, so it stays text if a server sends one as a bare number.
-            serialNumber: { value: "{{ thing.properties.serial_no }}", as: "string" },
+            serialNumber: {
+                value: "{{ thing.properties.serial_no }}",
+                as: "string",
+            },
             provider: { value: "{{ thing.properties.provider.name }}" },
-            dateFirstUsed: { value: "{{ thing.properties.observation_start_date }}", valueType: "DateTime" },
+            dateFirstUsed: {
+                value: "{{ thing.properties.observation_start_date }}",
+                valueType: "DateTime",
+            },
             // When the station last reported: the latest end of its Datastreams' phenomenonTime, the
             // interval each Datastream's Observations span. The end of an interval is the instant after
             // its "/", and an instant holds no "/", so last gives it whole. The filters fail on a missing

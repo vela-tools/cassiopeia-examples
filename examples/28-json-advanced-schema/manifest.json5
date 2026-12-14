@@ -13,7 +13,7 @@
     output: {
         target: "file",
         directory: "out",
-        // A local .jsonld attaches its @context to every entity's body (AtContextMode::Local).
+        // A local .jsonld attaches its @context to every entity's body.
         context: "food-product-context.jsonld",
         // Validate the full normalized shape, and abort the run on any violation.
         validation: {

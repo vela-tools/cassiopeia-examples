@@ -1,6 +1,6 @@
 # Sending CSV temporal output to a broker
 
-[Example 7](../07-csv-observed-at/example.md) marked each CSV row as an observation with `observedAt`. Temporality belongs to the attribute (ETSI GS CIM 009 v1.9.1, clause 4.5.5), so a plain run writes the **current state**: one entity per ID, with each attribute keeping its latest observation. NGSI-LD also defines **EntityTemporal** (clause 5.2.20), where one entity contains arrays of time-stamped attribute instances. This example builds that series from a storm track and sends it to a live Context Broker.
+[Example 7](../07-csv-observed-at/example.md) marked each CSV row as an observation with `observedAt`. Temporality belongs to the attribute (ETSI GS CIM 009 v1.9.1, clause 4.8), so a plain run writes the **current state**: one entity per ID, with each attribute keeping its latest observation. NGSI-LD also defines **EntityTemporal** (clause 5.2.20), where one entity contains arrays of time-stamped attribute instances. This example builds that series from a storm track and sends it to a live Context Broker.
 
 This example makes two separate choices:
 

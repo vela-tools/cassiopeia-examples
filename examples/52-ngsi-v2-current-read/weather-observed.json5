@@ -19,9 +19,15 @@
             // Porto's stations is named SMPC%20Porto. Text without an encoding is read unchanged.
             name: { value: "{{ attributes.name.value | percent_decode }}" },
             // Both brokers serve the location as geo:json, which the record gives as a GeoJSON geometry.
-            location: { type: "GeoProperty", value: "{{ attributes.location.geometry }}" },
+            location: {
+                type: "GeoProperty",
+                value: "{{ attributes.location.geometry }}",
+            },
             // Heidelberg types the time as Text, Porto as DateTime. valueType reads either as a time.
-            dateObserved: { value: "{{ attributes.dateObserved.value }}", valueType: "DateTime" },
+            dateObserved: {
+                value: "{{ attributes.dateObserved.value }}",
+                valueType: "DateTime",
+            },
             // Each reading is observed at dateObserved. Heidelberg's dateObserved also carries timestamp
             // metadata, months older than its value on the stations that still report, so the value is
             // read, not the metadata. unitCode is read from the attribute's metadata: Heidelberg gives

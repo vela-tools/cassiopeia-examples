@@ -65,7 +65,10 @@ The reading checks that the text is an absolute IRI (RFC 3987) and writes it in 
 The event date is a local date and time with no zone, written with or without seconds (`2026-01-03T15:30` and `2026-01-04T09:55:36` both occur). A date and time with a `T` but no zone is not read as a `DateTime`, so the mapping keeps the date, which every record states in full:
 
 ```json5
-observationDate: { value: "{{ eventDate | split(pat='T') | first }}", valueType: "Date" },
+observationDate: {
+    value: "{{ eventDate | split(pat='T') | first }}",
+    valueType: "Date",
+},
 ```
 
 The `Date` `valueType` reads `2026-01-03` as a date and writes it with that `valueType` (ETSI GS CIM 009 v1.9.1, clause 4.5.2; see [Read dates and times](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#read-dates-and-times)). The position is built from the two decimal members as a `Point`, longitude first, because GeoJSON orders its coordinates that way:
@@ -73,7 +76,13 @@ The `Date` `valueType` reads `2026-01-03` as a date and writes it with that `val
 ```json5
 location: {
     type: "GeoProperty",
-    value: { type: "Point", coordinates: ["{{ decimalLongitude }}", "{{ decimalLatitude }}"] },
+    value: {
+        type: "Point",
+        coordinates: [
+            "{{ decimalLongitude }}",
+            "{{ decimalLatitude }}",
+        ],
+    },
 },
 ```
 

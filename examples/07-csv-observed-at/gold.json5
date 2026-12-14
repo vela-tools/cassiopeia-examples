@@ -2,12 +2,12 @@
     version: "v5",
     entities: {
         goldPriceObserved: {
-            // All rows describe the same entity. The timestamp on the price keeps observations separate.
+            // All rows describe the same entity; observedAt on the price makes each row an observation of it.
             id: "urn:ngsi-ld:GoldPriceObserved:gold",
             type: "GoldPriceObserved",
             price: {
                 value: "{{ Price }}",
-                // This timestamp prevents a new monthly price from overwriting the previous one.
+                // Current-state output keeps the price with the latest Date; series output keeps every month.
                 observedAt: "{{ Date }}",
             },
         },

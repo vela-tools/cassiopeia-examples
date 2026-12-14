@@ -10,15 +10,27 @@
             siteType: { value: "{{ this['@SiteType'] }}" },
             localAuthority: { value: "{{ this['@LocalAuthorityName'] }}" },
             // The register writes opening and closing as midnight local time, so only the day is kept.
-            dateOpened: { value: "{{ this['@DateOpened'] }}", valueType: "Date" },
-            // Only a closed site has a closing date. A site still running has an empty one, which a
-            // plain reference leaves out.
-            dateClosed: { value: "{{ this['@DateClosed'] }}", valueType: "Date" },
+            dateOpened: {
+                value: "{{ this['@DateOpened'] }}",
+                valueType: "Date",
+            },
+            // Only a closed site has a closing date. A site still running has an empty one, which
+            // as_date reads as nothing, so the attribute is left out.
+            dateClosed: {
+                value: "{{ this['@DateClosed'] | as_date }}",
+                valueType: "Date",
+            },
             // @LatitudeWGS84 and @LongitudeWGS84 hold Web Mercator metres despite their names; @Latitude
             // and @Longitude are the WGS 84 degrees a GeoJSON point needs.
             location: {
                 type: "GeoProperty",
-                value: { type: "Point", coordinates: ["{{ this['@Longitude'] }}", "{{ this['@Latitude'] }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: [
+                        "{{ this['@Longitude'] }}",
+                        "{{ this['@Latitude'] }}",
+                    ],
+                },
             },
         },
     },

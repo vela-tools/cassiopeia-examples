@@ -29,7 +29,11 @@ Region  ←  Subregion  ←  Country  ←  State
 An NGSI-LD relationship points to another entity by URN. A `Relationship` therefore needs the target identifier and, optionally, the target type. The `object` is a [URI template](https://vela-tools.github.io/cassiopeia/docs/guides/templates#uri-templates) that builds the identifier from the foreign key, and `objectType` names the type of the entity it points to:
 
 ```json5
-region: { type: "Relationship", object: "urn:ngsi-ld:Region:{{ region_id }}", objectType: "Region" },
+region: {
+    type: "Relationship",
+    object: "urn:ngsi-ld:Region:{{ region_id }}",
+    objectType: "Region",
+},
 ```
 
 The template renders `urn:ngsi-ld:Region:<region_id>`. The region mapping gives its entity the same identifier, `id: "urn:ngsi-ld:Region:{{ id }}"`, so the relationship resolves without looking up the target. Both templates insert a plain integer, which a URI template writes as its digits.
@@ -42,7 +46,11 @@ A few richer attribute shapes appear in the country mapping. A **nested object**
 
 ```json5
 currency: {
-    value: { code: "{{ currency }}", name: "{{ currency_name }}", symbol: "{{ currency_symbol }}" },
+    value: {
+        code: "{{ currency }}",
+        name: "{{ currency_name }}",
+        symbol: "{{ currency_symbol }}",
+    },
 },
 ```
 
@@ -80,7 +88,11 @@ Each source has a mapping, and each mapping carries the same multilingual `name`
             // A subregion belongs to one region. The foreign key `region_id` fills in
             // `urn:ngsi-ld:Region:<region_id>`, which is exactly the id the region mapping gives
             // that entity.
-            region: { type: "Relationship", object: "urn:ngsi-ld:Region:{{ region_id }}", objectType: "Region" },
+            region: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Region:{{ region_id }}",
+                objectType: "Region",
+            },
             wikidataId: { value: "{{ wikiDataId }}" },
         },
     },

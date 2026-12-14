@@ -4,13 +4,7 @@
     "title": "ExoPlanet",
     "description": "A confirmed exoplanet from the NASA Exoplanet Archive, in the simplified (key-values) NGSI-LD representation this schema validates.",
     "type": "object",
-    "required": [
-        "id",
-        "type",
-        "hostStar",
-        "discoveryMethod",
-        "discoveryYear"
-    ],
+    "required": ["id", "type", "hostStar", "discoveryMethod", "discoveryYear"],
     "properties": {
         "id": {
             "type": "string",
@@ -18,9 +12,7 @@
         },
         "type": {
             "type": "string",
-            "enum": [
-                "ExoPlanet"
-            ]
+            "enum": ["ExoPlanet"]
         },
         "hostStar": {
             "type": "string",

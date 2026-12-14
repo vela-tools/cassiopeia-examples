@@ -6,12 +6,15 @@
             // at W. 44th St."; the anchored strip removes the "Restrooms" prefix and its trailing punctuation,
             // keeping the interior of the name (its own periods and spaces) intact. ascii_id then cleans the name to an
             // identifier segment, so "Pier 84 at W. 44th St." gives Pier84atW44thSt.
-            id: "urn:ngsi-ld:PublicRestroom:{{ restrooms.properties.name | regex_replace(pattern='^Restrooms[^0-9A-Za-z]+', rep='') | trim | ascii_id }}",
+            id: "urn:ngsi-ld:PublicRestroom:{{ restrooms.properties.name | regex_replace(pattern='^Restrooms[^0-9A-Za-z]+', rep='') | ascii_id }}",
             type: "PublicRestroom",
             name: {
                 value: "{{ restrooms.properties.name | regex_replace(pattern='^Restrooms[^0-9A-Za-z]+', rep='') | trim }}",
             },
-            location: { type: "GeoProperty", value: "{{ restrooms.geometry }}" },
+            location: {
+                type: "GeoProperty",
+                value: "{{ restrooms.geometry }}",
+            },
         },
     },
 }

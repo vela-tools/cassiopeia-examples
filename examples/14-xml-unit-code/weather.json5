@@ -3,23 +3,29 @@
     entities: {
         weatherObserved: {
             // One identity per station: every observation of Ljubljana Bezigrad is the same entity, observed
-            // again. The observedAt on the readings below keeps successive snapshots as distinct observations
-            // rather than overwrites.
+            // again. The observedAt on the temperature marks it as an observation: series output or a
+            // broker's temporal API keeps each fetch, and current-state output keeps the latest.
             id: "urn:ngsi-ld:WeatherObserved:{{ metData.domain_id }}",
             dataModel: "dataModel.Weather/WeatherObserved",
             stationName: { value: "{{ metData.domain_title }}" },
             stationCode: { value: "{{ metData.domain_meteosiId }}" },
             // dateObserved is required by the WeatherObserved model. The feed prints the valid time as
-            // "21.08.2026 10:00 UTC"; swapping the dots for slashes and dropping the " UTC" suffix leaves
-            // "21/08/2026 10:00", one of the date-time shapes `valueType: "DateTime"` reads (as UTC).
+            // "21.08.2026 10:00 UTC", a spelling no DateTime reader knows, so as_datetime reads it in that
+            // format and zone.
             dateObserved: {
-                value: "{{ metData.valid_UTC | replace(from='.', to='/') | replace(from=' UTC', to='') }}",
+                value: "{{ metData.valid_UTC | as_datetime(format='%d.%m.%Y %H:%M UTC', timezone='UTC') }}",
                 valueType: "DateTime",
             },
             // location is required by the model; the feed carries the station's longitude and latitude.
             location: {
                 type: "GeoProperty",
-                value: { type: "Point", coordinates: ["{{ metData.domain_lon }}", "{{ metData.domain_lat }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: [
+                        "{{ metData.domain_lon }}",
+                        "{{ metData.domain_lat }}",
+                    ],
+                },
             },
             // The reading pairs a value with a unit and the instant it was taken. unitCode is a UN/CEFACT
             // Common Code (ETSI GS CIM 009 v1.9.1 clause 4.5.2.2), not the "°C" symbol the feed prints:
@@ -29,21 +35,44 @@
                 value: "{{ metData.t }}",
                 as: "number",
                 unitCode: "CEL",
-                observedAt: "{{ metData.valid_UTC | replace(from='.', to='/') | replace(from=' UTC', to='') }}",
+                observedAt: "{{ metData.valid_UTC | as_datetime(format='%d.%m.%Y %H:%M UTC', timezone='UTC') }}",
             },
-            dewPoint: { value: "{{ metData.td }}", as: "number", unitCode: "CEL" },
+            dewPoint: {
+                value: "{{ metData.td }}",
+                as: "number",
+                unitCode: "CEL",
+            },
             // The WeatherObserved model defines relativeHumidity as a dimensionless ratio in [0, 1], so
             // the feed's percentage is scaled by 100. A ratio still has a unit: C62 is the UN/CEFACT code
             // for "one", so the value carries a code stating it is a pure number, not one that lost its unit.
-            relativeHumidity: { value: "{{ metData.rh | int / 100 }}", unitCode: "C62" },
+            relativeHumidity: {
+                value: "{{ metData.rh | int / 100 }}",
+                unitCode: "C62",
+            },
             // A97 is hectopascal; the feed gives mean-sea-level pressure in hPa.
-            atmosphericPressure: { value: "{{ metData.msl }}", as: "integer", unitCode: "A97" },
+            atmosphericPressure: {
+                value: "{{ metData.msl }}",
+                as: "integer",
+                unitCode: "A97",
+            },
             // MTS is metre per second.
-            windSpeed: { value: "{{ metData.ff_val }}", as: "number", unitCode: "MTS" },
+            windSpeed: {
+                value: "{{ metData.ff_val }}",
+                as: "number",
+                unitCode: "MTS",
+            },
             // DD is degree (unit of angle); wind direction is the compass bearing the wind blows from.
-            windDirection: { value: "{{ metData.dd_val }}", as: "integer", unitCode: "DD" },
+            windDirection: {
+                value: "{{ metData.dd_val }}",
+                as: "integer",
+                unitCode: "DD",
+            },
             // KMT is kilometre.
-            visibility: { value: "{{ metData.vis_value }}", as: "integer", unitCode: "KMT" },
+            visibility: {
+                value: "{{ metData.vis_value }}",
+                as: "integer",
+                unitCode: "KMT",
+            },
             // The sky-condition text, as the station reports it in Slovenian.
             weatherType: { value: "{{ metData.nn_shortText }}" },
         },

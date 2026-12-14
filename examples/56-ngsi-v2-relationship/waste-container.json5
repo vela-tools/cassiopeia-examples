@@ -16,7 +16,10 @@
             // serves no service path, so its containers get none.
             scope: "{% if entity.servicePath and entity.servicePath is matching(pat='^(/[A-Za-z][A-Za-z0-9_]*)+$') %}{{ entity.servicePath }}{% endif %}",
             // Porto serves the location as geo:json, which the record gives as a GeoJSON geometry.
-            location: { type: "GeoProperty", value: "{{ attributes.location.geometry }}" },
+            location: {
+                type: "GeoProperty",
+                value: "{{ attributes.location.geometry }}",
+            },
             // The container model, as a Relationship whose object is a URI (clause 4.5.3.2). Porto
             // serves the model's id as the value, such as wastecontainermodel:5d9b137796c0fc75791beab4.
             // For the relationship to resolve, the object must be the id the model's own mapping writes,
@@ -32,10 +35,14 @@
             // The model's enumeration holds fixed, ground, other, portable and underground, so each item
             // Superficie is written as ground and any other item is left out, as is a category left
             // with no item. The expression is the template's only one, so its value stays an array.
-            category: { value: "{% if attributes.category.value %}{{ [ 'ground' for c in attributes.category.value if c == 'Superficie' ] }}{% endif %}" },
+            category: {
+                value: "{% if attributes.category.value %}{{ [ 'ground' for c in attributes.category.value if c == 'Superficie' ] }}{% endif %}",
+            },
             // Porto serves - where the serial number is unknown, which is no serial number, so it is
             // left out.
-            serialNumber: { value: "{% if attributes.serialNumber.value and attributes.serialNumber.value != '-' %}{{ attributes.serialNumber.value }}{% endif %}" },
+            serialNumber: {
+                value: "{% if attributes.serialNumber.value and attributes.serialNumber.value != '-' %}{{ attributes.serialNumber.value }}{% endif %}",
+            },
         },
     },
 }

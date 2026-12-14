@@ -13,7 +13,10 @@
                 type: "GeoProperty",
                 value: {
                     type: "Point",
-                    coordinates: ["{{ longitude | round(precision=2) }}", "{{ latitude | round(precision=2) }}"],
+                    coordinates: [
+                        "{{ longitude | round(precision=2) }}",
+                        "{{ latitude | round(precision=2) }}",
+                    ],
                 },
             },
             // The file gives no averaging period for the concentrations, no cell_methods and no time
@@ -24,10 +27,19 @@
             // The gases are counted in moles per cubic metre. Each variable's molar_mass attribute gives
             // the mass SILAM used, in kilograms per mole, and a kilogram is 10^9 micrograms. GQ is the
             // UN/CEFACT code for microgram per cubic metre.
-            o3: { value: "{{ (cnc_O3_gas * 0.048 * 1000000000) | round(precision=1) }}", unitCode: "GQ" },
-            no2: { value: "{{ (cnc_NO2_gas * 0.046 * 1000000000) | round(precision=1) }}", unitCode: "GQ" },
+            o3: {
+                value: "{{ (cnc_O3_gas * 0.048 * 1000000000) | round(precision=1) }}",
+                unitCode: "GQ",
+            },
+            no2: {
+                value: "{{ (cnc_NO2_gas * 0.046 * 1000000000) | round(precision=1) }}",
+                unitCode: "GQ",
+            },
             // Particulate matter is already a mass, in kilograms per cubic metre.
-            pm25: { value: "{{ (cnc_PM2_5 * 1000000000) | round(precision=1) }}", unitCode: "GQ" },
+            pm25: {
+                value: "{{ (cnc_PM2_5 * 1000000000) | round(precision=1) }}",
+                unitCode: "GQ",
+            },
         },
     },
 }

@@ -64,7 +64,10 @@ The reading admits only a URN (RFC 8141) and writes it in its normal form: the `
 A DOI is held as a scheme and a suffix in two members. A template joins them, and `as: "iri"` checks that the result is an absolute IRI (RFC 3987):
 
 ```json5
-doi: { value: "{{ properties.externalIds[0].scheme }}/{{ properties.externalIds[0].value }}", as: "iri" },
+doi: {
+    value: "{{ properties.externalIds[0].scheme }}/{{ properties.externalIds[0].value }}",
+    as: "iri",
+},
 ```
 
 This gives `https://doi.org/10.14287/10000011`. Like `urn`, `iri` writes the normal form: the scheme and host lowercased, percent-encodings in uppercase hex, and for `http` and `https` the default port dropped and an empty path written as `/`. Text that is no absolute IRI, a relative reference such as `/a/b` included, is dropped and the run warns under `extractor-iri-unreadable`. The contact page is read the same way.
@@ -76,7 +79,7 @@ A record names one or two vocabularies its themes come from, so the list has a d
 ```json5
 themeSchemes: {
     type: "ListProperty",
-    valueList: "{% set_global schemes = '' %}{% for theme in properties.themes %}{% set_global schemes = schemes ~ theme.scheme ~ ' ' %}{% endfor %}{% if schemes != '' %}{{ schemes | trim | split(pat=' ') }}{% endif %}",
+    valueList: "{{ [ theme.scheme for theme in properties.themes ] }}",
     as: "iri",
 },
 ```

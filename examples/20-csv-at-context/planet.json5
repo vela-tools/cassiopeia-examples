@@ -2,18 +2,26 @@
     version: "v5",
     entities: {
         exoPlanet: {
-            // Planet names are unique across the archive. ascii_id keeps only URN-safe characters, so a
-            // name like "Kepler-1513 b" loses its space and becomes Kepler-1513b.
+            // Planet names are unique across the archive. ascii_id drops the space, so "Kepler-1513 b"
+            // gives Kepler-1513b rather than the percent-encoded Kepler-1513%20b.
             id: "urn:ngsi-ld:ExoPlanet:{{ pl_name | ascii_id }}",
             type: "ExoPlanet",
             // The host star is linked and materialised in the same run: the `star` entity below gives it a
             // body from the stellar columns this same archive row carries, and `ids.star` is the identifier
             // that entity gets, so the link and the star's own id always meet.
-            hostStar: { type: "Relationship", object: "{{ ids.star }}", objectType: "Star" },
+            hostStar: {
+                type: "Relationship",
+                object: "{{ ids.star }}",
+                objectType: "Star",
+            },
             discoveryMethod: { value: "{{ discoverymethod }}" },
             discoveryYear: { value: "{{ disc_year }}", as: "integer" },
             // UN/CEFACT Common Code for day.
-            orbitalPeriod: { value: "{{ pl_orbper }}", as: "number", unitCode: "DAY" },
+            orbitalPeriod: {
+                value: "{{ pl_orbper }}",
+                as: "number",
+                unitCode: "DAY",
+            },
             // Earth radii: no UN/CEFACT code exists, so the custom vocabulary term
             // carries the unit meaning rather than a faked unitCode.
             radius: { value: "{{ pl_rade }}", as: "number" },
@@ -35,10 +43,18 @@
                 unitCode: "KGM",
             },
             // UN/CEFACT Common Code for kelvin.
-            equilibriumTemperature: { value: "{{ pl_eqt }}", as: "number", unitCode: "KEL" },
+            equilibriumTemperature: {
+                value: "{{ pl_eqt }}",
+                as: "number",
+                unitCode: "KEL",
+            },
             // A dimensionless ratio; an exactly circular orbit is a real 0, so no truthiness guard here
             // (it would drop the zero). C62 is the UN/CEFACT code for "one", the unit of a ratio.
-            eccentricity: { value: "{{ pl_orbeccen }}", as: "number", unitCode: "C62" },
+            eccentricity: {
+                value: "{{ pl_orbeccen }}",
+                as: "number",
+                unitCode: "C62",
+            },
         },
         // Every planet of a star renders the same id, so the records merge into one Star entity. ascii_id
         // cleans the host name the same way: "HD 330075" becomes Star:HD330075.
@@ -46,7 +62,11 @@
             id: "urn:ngsi-ld:Star:{{ hostname | ascii_id }}",
             type: "Star",
             // UN/CEFACT Common Code for kelvin.
-            stellarTemperature: { value: "{{ st_teff }}", as: "number", unitCode: "KEL" },
+            stellarTemperature: {
+                value: "{{ st_teff }}",
+                as: "number",
+                unitCode: "KEL",
+            },
             // Solar radii: no UN/CEFACT code exists, so the custom term carries the unit.
             stellarRadius: { value: "{{ st_rad }}", as: "number" },
             // Solar masses: likewise outside UN/CEFACT.

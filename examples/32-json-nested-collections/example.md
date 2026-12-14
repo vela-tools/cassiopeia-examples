@@ -193,16 +193,16 @@ airQualityIndex: {
 
 The feed writes the index as text, so `as: "integer"` reads it as a number.
 
-The bulletin time is London local time with no offset. Cassiopeia reads a space-separated time without an offset as UTC, which is right in winter and an hour off in summer. The mapping writes it as an RFC 9557 time with a bracketed zone, so the conversion follows British Summer Time:
+The bulletin time is London local time with no offset. Cassiopeia reads a space-separated time without an offset as UTC, which is right in winter and an hour off in summer. The mapping reads it with [`as_datetime`](https://vela-tools.github.io/cassiopeia/docs/guides/templates#time-filters) in the `Europe/London` zone, so the conversion follows British Summer Time:
 
 ```json5
 dateObserved: {
-    value: "{{ Site['@BulletinDate'] | replace(from=' ', to='T') }}[Europe/London]",
+    value: "{{ Site['@BulletinDate'] | as_datetime(timezone='Europe/London') }}",
     valueType: "DateTime",
 },
 ```
 
-The register writes a site's opening and closing as midnight, so the site mapping keeps only the day with a `valueType` of `Date`. A site that is still open has an empty `@DateClosed`, which a plain reference leaves out, so the attribute needs no guard.
+The register writes a site's opening and closing as midnight, so the site mapping keeps only the day with a `valueType` of `Date`. A site that is still open has an empty `@DateClosed`, which `as_date` reads as nothing, so the attribute needs no guard.
 
 ## Run it
 

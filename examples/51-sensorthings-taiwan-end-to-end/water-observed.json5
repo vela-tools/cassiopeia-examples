@@ -7,7 +7,10 @@
             dataModel: "dataModel.Environment/WaterObserved",
             name: { value: "{{ thing.properties.stationName }}" },
             location: { type: "GeoProperty", value: "{{ location }}" },
-            dateObserved: { value: "{{ readings['水位'].time }}", valueType: "DateTime" },
+            dateObserved: {
+                value: "{{ readings['水位'].time }}",
+                valueType: "DateTime",
+            },
             // The service serves the water surface as an elevation, which is negative where a sewer lies
             // below the datum, and writes each point's base elevation into its Datastream's description as
             // Datastream_Base_Elev=-1.4. The water level written is the surface above that base, in metres:

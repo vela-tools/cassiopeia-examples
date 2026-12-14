@@ -10,14 +10,26 @@
             taxonKey: { value: "{{ taxonKey }}" },
             // The event date is a local date and time without a zone, with or without seconds, so the
             // mapping keeps only the date, which every record states in full.
-            observationDate: { value: "{{ eventDate | split(pat='T') | first }}", valueType: "Date" },
+            observationDate: {
+                value: "{{ eventDate | split(pat='T') | first }}",
+                valueType: "Date",
+            },
             location: {
                 type: "GeoProperty",
-                value: { type: "Point", coordinates: ["{{ decimalLongitude }}", "{{ decimalLatitude }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: [
+                        "{{ decimalLongitude }}",
+                        "{{ decimalLatitude }}",
+                    ],
+                },
             },
             // Not every record states how far off its position may be, and a record without the member
             // simply has no attribute.
-            coordinateUncertainty: { value: "{{ coordinateUncertaintyInMeters }}", unitCode: "MTR" },
+            coordinateUncertainty: {
+                value: "{{ coordinateUncertaintyInMeters }}",
+                unitCode: "MTR",
+            },
             // Both members are absolute URLs. `as: "iri"` checks them and writes them in their normal form,
             // so a malformed one is dropped with a warning and the entity is still written.
             observationPage: { value: "{{ references }}", as: "iri" },

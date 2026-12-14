@@ -8,8 +8,14 @@
             // The read asks the broker for these two types alone, and routes each entity to the mapping
             // of its type.
             mappings: [
-                { collection: "AirQualityObserved", mapping: "air-quality-observed.json5" },
-                { collection: "NoiseLevelObserved", mapping: "noise-level-observed.json5" },
+                {
+                    collection: "AirQualityObserved",
+                    mapping: "air-quality-observed.json5",
+                },
+                {
+                    collection: "NoiseLevelObserved",
+                    mapping: "noise-level-observed.json5",
+                },
             ],
             ngsiV2: {
                 // The broker keeps its entities in its default tenant and the service path /, so the

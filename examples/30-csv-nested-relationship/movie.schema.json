@@ -2,10 +2,7 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "title": "Movie",
     "type": "object",
-    "required": [
-        "id",
-        "type"
-    ],
+    "required": ["id", "type"],
     "properties": {
         "id": {
             "type": "string",
@@ -17,10 +14,7 @@
 
         "title": {
             "type": "object",
-            "required": [
-                "type",
-                "value"
-            ],
+            "required": ["type", "value"],
             "properties": {
                 "type": {
                     "const": "Property"
@@ -33,10 +27,7 @@
 
         "hasLeadActor": {
             "type": "object",
-            "required": [
-                "type",
-                "object"
-            ],
+            "required": ["type", "object"],
             "properties": {
                 "type": {
                     "const": "Relationship"
@@ -50,10 +41,7 @@
                 },
                 "playsCharacter": {
                     "type": "object",
-                    "required": [
-                        "type",
-                        "object"
-                    ],
+                    "required": ["type", "object"],
                     "properties": {
                         "type": {
                             "const": "Relationship"
@@ -69,10 +57,7 @@
                 },
                 "billingOrder": {
                     "type": "object",
-                    "required": [
-                        "type",
-                        "value"
-                    ],
+                    "required": ["type", "value"],
                     "properties": {
                         "type": {
                             "const": "Property"
@@ -88,10 +73,7 @@
 
         "hasCast": {
             "type": "object",
-            "required": [
-                "type",
-                "objectList"
-            ],
+            "required": ["type", "objectList"],
             "properties": {
                 "type": {
                     "const": "ListRelationship"
@@ -101,9 +83,7 @@
                     "minItems": 1,
                     "items": {
                         "type": "object",
-                        "required": [
-                            "object"
-                        ],
+                        "required": ["object"],
                         "properties": {
                             "object": {
                                 "type": "string",
@@ -118,10 +98,7 @@
                 },
                 "castSize": {
                     "type": "object",
-                    "required": [
-                        "type",
-                        "value"
-                    ],
+                    "required": ["type", "value"],
                     "properties": {
                         "type": {
                             "const": "Property"

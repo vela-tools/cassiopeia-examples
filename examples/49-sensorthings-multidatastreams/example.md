@@ -44,7 +44,12 @@ cassiopeia sdm download
 sensorthings: {
     datastreams: "Thing/id eq 116",
     multiDatastreams: "id eq 4",
-    read: { range: { from: "2024-01-19T18:00:00Z", to: "2024-01-19T20:00:00Z" } },
+    read: {
+        range: {
+            from: "2024-01-19T18:00:00Z",
+            to: "2024-01-19T20:00:00Z",
+        },
+    },
 },
 ```
 

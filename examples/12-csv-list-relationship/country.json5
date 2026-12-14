@@ -11,11 +11,12 @@
             id: "urn:ngsi-ld:Country:{{ this[0] | ascii_id }}",
             type: "Country",
             name: { value: "{{ this[0] }}" },
-            isoCode: { value: "{% if this[1] %}{{ this[1] }}{% endif %}" },
+            isoCode: { value: "{{ this[1] }}" },
             // Every DAFIF code the country has, always as a list so the shape does not depend on how many
             // there are: ["UK"] for most, ["GZ", "WE"] for Palestine. The collapsed row holds the codes
-            // space-separated; a country with none is guarded off, so the attribute is left out.
-            dafifCode: { value: "{% if this[2] %}{{ this[2] | split(pat=' ') }}{% endif %}" },
+            // space-separated, and `tokens` splits them; a country with none has a null cell, which
+            // resolves to nothing, so the attribute is left out.
+            dafifCode: { value: "{{ this[2] | tokens }}" },
         },
     },
 }

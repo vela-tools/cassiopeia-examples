@@ -68,7 +68,13 @@ The flood depth service has neither. Its Things carry the authority that runs th
 ## Five cursors
 
 ```json5
-read: { incremental: { cursor: "taiwan-air", initial: "1h", lookback: "30m" } },
+read: {
+    incremental: {
+        cursor: "taiwan-air",
+        initial: "1h",
+        lookback: "30m",
+    },
+},
 ```
 
 Each input names its own cursor: `taiwan-air`, `taiwan-weather`, `taiwan-rain`, `taiwan-sewer` and `taiwan-flood`. A cursor records the server it reads, and a manifest in which two inputs name the same cursor is refused when it loads. `initial` follows each service's cadence: an hour for the services that report every few minutes, three hours for the hourly weather stations and for the flood sensors, which report once an hour while the street is dry. [Example 46](../46-sensorthings-incremental-broker/example.md) explains the positions, the lookback, and how to inspect and reset a cursor.
@@ -78,7 +84,10 @@ All five inputs deliver into one output with `atomicity: "atomic"`, so a cycle i
 ## The air quality sensors
 
 ```json5
-location: { type: "GeoProperty", value: "{{ readings['PM2.5'].featureOfInterest.feature }}" },
+location: {
+    type: "GeoProperty",
+    value: "{{ readings['PM2.5'].featureOfInterest.feature }}",
+},
 ```
 
 The input sets `featuresOfInterest: true`, so each reading carries the FeatureOfInterest of its Observation: the place where it was taken (OGC 18-088, section 8.2.8). For a fixed sensor that is the sensor's own point, and the record's `location` would give the same point if the server's Locations were right. Of the 101 sensors selected as Taipei, 19 serve their Location with latitude and longitude swapped: `[22.673094, 120.488045]` is a point in southern Taiwan written the wrong way round. None of those 19 reported in the hour before this was written, so an incremental read gave them no records. The FeatureOfInterest of every reading that did arrive was correct. `featuresOfInterest` is meant for a Thing that moves, such as a sensor on a bus, because it places each reading where it was taken. `location` here has no `observedAt`, so series output keeps it once, from the sensor's first reading of the cycle.
@@ -91,13 +100,13 @@ Each Datastream's Sensor is served too, as `readings['PM2.5'].sensor`. Its `name
 
 ```json5
 temperature: {
-    value: "{% if readings.AirTemperature %}{% if readings.AirTemperature.result > -90 %}{{ readings.AirTemperature.result }}{% endif %}{% endif %}",
+    value: "{% if readings.AirTemperature.result is defined and readings.AirTemperature.result > -90 %}{{ readings.AirTemperature.result }}{% endif %}",
     observedAt: "{{ readings.AirTemperature.time }}",
     unitCode: "CEL",
 },
 ```
 
-The weather service marks a missing value with `-99`, and a missing precipitation with `-990`, instead of leaving the Observation out. In a single hour, eight of the 19 stations served `-99` as their gust speed, six as their air pressure, and one served `-990.0` as its precipitation. Written as they are, these would become readings. The models set a minimum of 0 on pressure, speed and precipitation, so validation would fail and stop the run. Each guard drops such a value: a temperature below -90, or anything else below 0. The outer `if` leaves the attribute out of a record of another property, since a comparison fails on a missing field. `relativeHumidity` is divided by 100, from percent to the fraction the model takes. The guarded values are JSON numbers, which the templates keep as they are, so no attribute needs an `as`. `weatherType` keeps the `Weather` reading's text, such as `陰` (overcast).
+The weather service marks a missing value with `-99`, and a missing precipitation with `-990`, instead of leaving the Observation out. In a single hour, eight of the 19 stations served `-99` as their gust speed, six as their air pressure, and one served `-990.0` as its precipitation. Written as they are, these would become readings. The models set a minimum of 0 on pressure, speed and precipitation, so validation would fail and stop the run. Each guard drops such a value: a temperature below -90, or anything else below 0. The `is defined` test leaves the attribute out of a record of another property, since a comparison fails on a missing field. `relativeHumidity` is divided by 100, from percent to the fraction the model takes. The guarded values are JSON numbers, which the templates keep as they are, so no attribute needs an `as`. `weatherType` keeps the `Weather` reading's text, such as `陰` (overcast).
 
 Rain gauges are separate Things from the weather stations, so they become separate entities: `WeatherObserved` with only `precipitation`, from `Past10Min`. Each gauge serves nine accumulation windows, from `Now` and `Past10Min` up to `Past3days`. The ten-minute window matches the gauges' cadence, so each reading is the rain of its own ten minutes and no rain is counted twice.
 

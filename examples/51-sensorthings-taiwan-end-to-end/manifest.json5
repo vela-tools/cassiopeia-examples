@@ -13,7 +13,13 @@
                 // The PM2.5 Datastreams of the sensors in Taipei City. The server applies filters on a
                 // Thing's properties, so the city written in each Thing selects them.
                 datastreams: "Thing/properties/city eq '臺北市' and name eq 'PM2.5'",
-                read: { incremental: { cursor: "taiwan-air", initial: "1h", lookback: "30m" } },
+                read: {
+                    incremental: {
+                        cursor: "taiwan-air",
+                        initial: "1h",
+                        lookback: "30m",
+                    },
+                },
                 // Each reading with its FeatureOfInterest, the place it was taken at.
                 featuresOfInterest: true,
                 delay: "100ms",
@@ -28,7 +34,13 @@
                 // Eight of the twenty properties of the 19 stations in Taipei City. The others are
                 // times written as text, or are served by the staffed stations only.
                 datastreams: "Thing/properties/CountyName eq '臺北市' and (name eq 'AirTemperature' or name eq 'RelativeHumidity' or name eq 'WindSpeed' or name eq 'WindDirection' or name eq 'AirPressure' or name eq 'Precipitation' or name eq 'PeakGustSpeed' or name eq 'Weather')",
-                read: { incremental: { cursor: "taiwan-weather", initial: "3h", lookback: "1h" } },
+                read: {
+                    incremental: {
+                        cursor: "taiwan-weather",
+                        initial: "3h",
+                        lookback: "1h",
+                    },
+                },
                 delay: "100ms",
             },
         },
@@ -41,7 +53,13 @@
                 // One of the nine accumulation windows each gauge serves: the rain of the past ten
                 // minutes, which matches the gauges' cadence.
                 datastreams: "Thing/properties/CountyName eq '臺北市' and name eq 'Past10Min'",
-                read: { incremental: { cursor: "taiwan-rain", initial: "1h", lookback: "30m" } },
+                read: {
+                    incremental: {
+                        cursor: "taiwan-rain",
+                        initial: "1h",
+                        lookback: "30m",
+                    },
+                },
                 delay: "100ms",
             },
         },
@@ -52,7 +70,13 @@
             mapping: "water-observed.json5",
             sensorthings: {
                 datastreams: "Thing/properties/CountyName eq '臺北市'",
-                read: { incremental: { cursor: "taiwan-sewer", initial: "1h", lookback: "30m" } },
+                read: {
+                    incremental: {
+                        cursor: "taiwan-sewer",
+                        initial: "1h",
+                        lookback: "30m",
+                    },
+                },
                 delay: "100ms",
             },
         },
@@ -68,7 +92,13 @@
                 // which are stamped 2099.
                 datastreams: "ObservedProperty/name eq '淹水深度' and substringof('新北市',Thing/properties/authority)",
                 // A dry sensor reports once an hour, a wet one every five or ten minutes.
-                read: { incremental: { cursor: "taiwan-flood", initial: "3h", lookback: "1h" } },
+                read: {
+                    incremental: {
+                        cursor: "taiwan-flood",
+                        initial: "3h",
+                        lookback: "1h",
+                    },
+                },
                 delay: "100ms",
             },
         },

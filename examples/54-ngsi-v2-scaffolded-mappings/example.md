@@ -217,9 +217,18 @@ The manifest reads the broker with the list of `reviewed/mappings.json5`, each p
             source: "https://broker.fiware.urbanplatform.portodigital.pt/v2",
             format: "ngsi-v2",
             mappings: [
-                { collection: "AirQualityObserved", mapping: "reviewed/AirQualityObserved.json5" },
-                { collection: "NoiseLevelObserved", mapping: "reviewed/NoiseLevelObserved.json5" },
-                { collection: "WeatherObserved", mapping: "reviewed/WeatherObserved.json5" },
+                {
+                    collection: "AirQualityObserved",
+                    mapping: "reviewed/AirQualityObserved.json5",
+                },
+                {
+                    collection: "NoiseLevelObserved",
+                    mapping: "reviewed/NoiseLevelObserved.json5",
+                },
+                {
+                    collection: "WeatherObserved",
+                    mapping: "reviewed/WeatherObserved.json5",
+                },
             ],
         },
     ],

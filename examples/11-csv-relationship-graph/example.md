@@ -80,8 +80,16 @@ As in the [previous relationship example](../10-json-relationships/example.md), 
 Most links use an **id**. A route row carries OpenFlights IDs for its airline and airports, so those relationships insert the value directly:
 
 ```json5
-belongsToAirline: { type: "Relationship", object: "urn:ngsi-ld:Airline:{{ this[1] }}", objectType: "Airline" },
-departsFromAirport: { type: "Relationship", object: "urn:ngsi-ld:Airport:{{ this[3] }}", objectType: "Airport" },
+belongsToAirline: {
+    type: "Relationship",
+    object: "urn:ngsi-ld:Airline:{{ this[1] }}",
+    objectType: "Airline",
+},
+departsFromAirport: {
+    type: "Relationship",
+    object: "urn:ngsi-ld:Airport:{{ this[3] }}",
+    objectType: "Airport",
+},
 ```
 
 The airport-to-country link uses a **name** because the airport file stores the country as text rather than as an ID. A name holds spaces and punctuation, which a URI template would percent-encode, so the [`ascii_id`](https://vela-tools.github.io/cassiopeia/docs/guides/templates#identifier-segments) filter cleans it into an identifier segment of letters, digits, `-`, and `_`. The country mapping cleans its own name the same way, so both sides produce the same URN:
@@ -90,7 +98,11 @@ The airport-to-country link uses a **name** because the airport file stores the 
 // in country.json5
 id: "urn:ngsi-ld:Country:{{ this[0] | ascii_id }}",
 // in airport.json5
-inCountry: { type: "Relationship", object: "urn:ngsi-ld:Country:{{ this[3] | ascii_id }}", objectType: "Country" },
+inCountry: {
+    type: "Relationship",
+    object: "urn:ngsi-ld:Country:{{ this[3] | ascii_id }}",
+    objectType: "Country",
+},
 ```
 
 An airport in the United Kingdom points to `urn:ngsi-ld:Country:UnitedKingdom`, the ID produced for the United Kingdom row. A few names differ between the two files; those links are valid URNs, but no country entity matches them. The aircraft link has the same gap: routes use some IATA codes that the aircraft list does not have, such as `73H` and `CRJ`, so those routes point to an `AircraftModel` that the run never writes.
@@ -111,9 +123,21 @@ A route has no source ID, so its `id` combines the airline and its two endpoints
             dataModel: "dataModel.Aeronautics/Flight",
             // Four relationships, each keyed on the id the source row carries. The Flight model defines
             // all four, so they validate against its schema.
-            belongsToAirline: { type: "Relationship", object: "urn:ngsi-ld:Airline:{{ this[1] }}", objectType: "Airline" },
-            departsFromAirport: { type: "Relationship", object: "urn:ngsi-ld:Airport:{{ this[3] }}", objectType: "Airport" },
-            arrivesToAirport: { type: "Relationship", object: "urn:ngsi-ld:Airport:{{ this[5] }}", objectType: "Airport" },
+            belongsToAirline: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Airline:{{ this[1] }}",
+                objectType: "Airline",
+            },
+            departsFromAirport: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Airport:{{ this[3] }}",
+                objectType: "Airport",
+            },
+            arrivesToAirport: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Airport:{{ this[5] }}",
+                objectType: "Airport",
+            },
             // The primary aircraft: the first of the equipment codes. `tokens` splits the field into its
             // codes and reads a lone numeric code, a plane whose IATA code is all digits, as its text.
             // The guard keeps the whole identifier off a route whose equipment is missing. Linking every
@@ -134,13 +158,13 @@ The Flight model defines all four relationships, so the resulting entity validat
 
 The country list is the only source without a published model, so `country.json5` declares a plain `Country` `type` and no `dataModel`. The other four types have Smart Data Model schemas. In `fail-when-schema` mode, Cassiopeia validates those four types and writes `Country` without a schema check, which the run counts once per country as `schema-absent`.
 
-A country can have several DAFIF codes, so `dafifCode` is always a list, even when it holds one code. That way, a consumer never has to check whether it got a string or an array. `split` turns the space-separated column into a list, and because the template's whole output is that one expression, the attribute keeps the list as it is:
+A country can have several DAFIF codes, so `dafifCode` is always a list, even when it holds one code. That way, a consumer never has to check whether it got a string or an array. [`tokens`](https://vela-tools.github.io/cassiopeia/docs/guides/templates#tokens) turns the space-separated column into a list, and because the template is a plain reference followed by that filter, the attribute keeps the list as it is:
 
 ```json5
-dafifCode: { value: "{% if this[2] %}{{ this[2] | split(pat=' ') }}{% endif %}" },
+dafifCode: { value: "{{ this[2] | tokens }}" },
 ```
 
-The order of the codes carries no meaning, so this is a plain `Property` with an array value rather than a `ListProperty`. Bonaire, Saint Eustatius and Saba has no DAFIF code at all. The guard skips `split` for it, and its entity has no `dafifCode`.
+The order of the codes carries no meaning, so this is a plain `Property` with an array value rather than a `ListProperty`. Bonaire, Saint Eustatius and Saba has no DAFIF code at all. Its cell is blank, which the CSV reader reads as null, so the reference resolves to nothing and its entity has no `dafifCode`.
 
 ## The manifest
 

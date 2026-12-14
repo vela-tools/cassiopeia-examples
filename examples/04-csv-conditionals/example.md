@@ -1,6 +1,6 @@
 # Using CSV conditionals for nested attributes
 
-Here, a semicolon-delimited bike-sharing CSV from Milan becomes `BikeHireDockingStation` entities. Tera conditionals translate source codes, a nested mapping builds the address, and Cassiopeia checks the result against the published Smart Data Model before writing it.
+Here, a semicolon-delimited bike-sharing CSV from Milan becomes `BikeHireDockingStation` entities. Tera conditionals translate source codes, an object in `value` builds the address, and Cassiopeia checks the result against the published Smart Data Model before writing it.
 
 ## Get the data
 
@@ -95,7 +95,10 @@ The model requires `stationCode` to be text, but a CSV reader turns a value such
             location: {
                 type: "GeoProperty",
                 // GeoJSON coordinates are ordered longitude, then latitude.
-                value: { type: "Point", coordinates: ["{{ LONG_X_4326 }}", "{{ LAT_Y_4326 }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: ["{{ LONG_X_4326 }}", "{{ LAT_Y_4326 }}"],
+                },
             },
             address: {
                 value: {

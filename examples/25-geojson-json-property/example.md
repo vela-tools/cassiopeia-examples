@@ -110,7 +110,10 @@ A `JsonProperty` carries an arbitrary JSON value unchanged (ETSI GS CIM 009 v1.9
 The mapping sets `type: "JsonProperty"` and names the object in `json`, the member that holds a `JsonProperty`'s payload:
 
 ```json5
-rawParameters: { type: "JsonProperty", json: "{{ properties.parameters }}" },
+rawParameters: {
+    type: "JsonProperty",
+    json: "{{ properties.parameters }}",
+},
 ```
 
 `{{ properties.parameters }}` follows a path into the record and resolves to the actual object, not a stringified copy. A `JsonProperty` keeps a structured value as it is, and decodes text that holds JSON, so the object is stored unchanged under `json`. Its inner keys are neither inspected nor renamed.
@@ -134,8 +137,14 @@ The complete mapping is in [alert.json5](alert.json5). Scalar alert fields becom
             urgency: { value: "{{ properties.urgency }}" },
             headline: { value: "{{ properties.headline }}" },
             areaDescription: { value: "{{ properties.areaDesc }}" },
-            effective: { value: "{{ properties.effective }}", valueType: "DateTime" },
-            expires: { value: "{{ properties.expires }}", valueType: "DateTime" },
+            effective: {
+                value: "{{ properties.effective }}",
+                valueType: "DateTime",
+            },
+            expires: {
+                value: "{{ properties.expires }}",
+                valueType: "DateTime",
+            },
             // The feature's polygon, passed straight through as the location. An alert that references
             // forecast zones instead of a polygon has a null geometry, so this attribute is simply left
             // out for those records.
@@ -144,7 +153,10 @@ The complete mapping is in [alert.json5](alert.json5). Scalar alert fields becom
             // alert carries maxWindGust and maxHailSize, a flood alert carries different keys entirely).
             // A JsonProperty keeps the whole object verbatim (ETSI GS CIM 009 v1.9.1 clause 4.5.24) rather
             // than forcing a fixed set of attributes onto a shape that varies row to row.
-            rawParameters: { type: "JsonProperty", json: "{{ properties.parameters }}" },
+            rawParameters: {
+                type: "JsonProperty",
+                json: "{{ properties.parameters }}",
+            },
         },
     },
 }

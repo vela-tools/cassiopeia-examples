@@ -155,7 +155,10 @@ The complete mapping is in [station.json5](station.json5). `WaterLevelStation` i
             tidal: { value: "{{ tidal }}" },
             location: {
                 type: "GeoProperty",
-                value: { type: "Point", coordinates: ["{{ lng }}", "{{ lat }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: ["{{ lng }}", "{{ lat }}"],
+                },
             },
         },
     },

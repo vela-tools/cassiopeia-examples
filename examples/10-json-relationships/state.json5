@@ -18,7 +18,11 @@
             },
             nativeName: { value: "{{ native }}" },
             // Every state belongs to a country.
-            country: { type: "Relationship", object: "urn:ngsi-ld:Country:{{ country_id }}", objectType: "Country" },
+            country: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Country:{{ country_id }}",
+                objectType: "Country",
+            },
             // The ISO 3166-2 subdivision code, e.g. "US-CA".
             code: { value: "{{ iso3166_2 }}" },
             // What kind of subdivision this is: state, province, district, region, and so on.
@@ -28,7 +32,10 @@
             // A handful of states carry no coordinates; the location is left off those rather than failing.
             location: {
                 type: "GeoProperty",
-                value: { type: "Point", coordinates: ["{{ longitude }}", "{{ latitude }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: ["{{ longitude }}", "{{ latitude }}"],
+                },
             },
             wikidataId: { value: "{{ wikiDataId }}" },
         },

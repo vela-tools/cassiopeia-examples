@@ -8,7 +8,10 @@
             dataModel: "dataModel.Weather/SeaConditions",
             location: {
                 type: "GeoProperty",
-                value: { type: "Point", coordinates: ["{{ longitude }}", "{{ latitude }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: ["{{ longitude }}", "{{ latitude }}"],
+                },
             },
             dateObserved: { value: "{{ time }}", valueType: "DateTime" },
             // A land cell holds the _FillValue and is never a record, so every record has a temperature

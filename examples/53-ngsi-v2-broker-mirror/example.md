@@ -87,17 +87,35 @@ id: "{% if entity.id is starting_with(pat='urn:ngsi-ld:') %}{{ entity.id | safe 
 dataModel: "dataModel.Environment/AirQualityObserved",
 scope: "{% if entity.servicePath and entity.servicePath is matching(pat='^(/[A-Za-z][A-Za-z0-9_]*)+$') %}{{ entity.servicePath }}{% endif %}",
 name: { value: "{{ attributes.name.value }}" },
-location: { type: "GeoProperty", value: "{{ attributes.location.geometry }}" },
-dateObserved: { value: "{{ attributes.dateObserved.value }}", valueType: "DateTime" },
-no2: { value: "{{ attributes.no2.value }}", observedAt: "{{ attributes.dateObserved.value }}" },
+location: {
+    type: "GeoProperty",
+    value: "{{ attributes.location.geometry }}",
+},
+dateObserved: {
+    value: "{{ attributes.dateObserved.value }}",
+    valueType: "DateTime",
+},
+no2: {
+    value: "{{ attributes.no2.value }}",
+    observedAt: "{{ attributes.dateObserved.value }}",
+},
 ```
 
 The id and the scope are example 52's: Porto's ids are in the `urn:ngsi-ld:` namespace and are kept, and its broker serves no service path, so no station gets a scope. `o3`, `pm10`, `pm25` and `co` are written as `no2` is. A reference to an attribute the record lacks resolves to nothing, so each pollutant is written where the station serves it, and left out where it does not. Each reading was observed at `dateObserved` (ETSI GS CIM 009 v1.9.1, clause 4.8). `noise-level-observed.json5` binds `NoiseLevelObserved` the same way, with the period a noise level is averaged over and the level itself:
 
 ```json5
-dateObservedFrom: { value: "{{ attributes.dateObservedFrom.value }}", valueType: "DateTime" },
-dateObservedTo: { value: "{{ attributes.dateObservedTo.value }}", valueType: "DateTime" },
-LAeq: { value: "{{ attributes.LAeq.value }}", observedAt: "{{ attributes.dateObservedTo.value }}" },
+dateObservedFrom: {
+    value: "{{ attributes.dateObservedFrom.value }}",
+    valueType: "DateTime",
+},
+dateObservedTo: {
+    value: "{{ attributes.dateObservedTo.value }}",
+    valueType: "DateTime",
+},
+LAeq: {
+    value: "{{ attributes.LAeq.value }}",
+    observedAt: "{{ attributes.dateObservedTo.value }}",
+},
 ```
 
 ## The manifest
@@ -110,8 +128,14 @@ LAeq: { value: "{{ attributes.LAeq.value }}", observedAt: "{{ attributes.dateObs
             source: "https://broker.fiware.urbanplatform.portodigital.pt/v2",
             format: "ngsi-v2",
             mappings: [
-                { collection: "AirQualityObserved", mapping: "air-quality-observed.json5" },
-                { collection: "NoiseLevelObserved", mapping: "noise-level-observed.json5" },
+                {
+                    collection: "AirQualityObserved",
+                    mapping: "air-quality-observed.json5",
+                },
+                {
+                    collection: "NoiseLevelObserved",
+                    mapping: "noise-level-observed.json5",
+                },
             ],
             ngsiV2: {
                 read: {

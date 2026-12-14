@@ -19,7 +19,11 @@
             // A subregion belongs to one region. The foreign key `region_id` fills in
             // `urn:ngsi-ld:Region:<region_id>`, which is exactly the id the region mapping gives
             // that entity.
-            region: { type: "Relationship", object: "urn:ngsi-ld:Region:{{ region_id }}", objectType: "Region" },
+            region: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Region:{{ region_id }}",
+                objectType: "Region",
+            },
             wikidataId: { value: "{{ wikiDataId }}" },
         },
     },

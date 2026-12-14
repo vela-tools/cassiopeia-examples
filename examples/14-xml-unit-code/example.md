@@ -3,7 +3,7 @@
 > [!WARNING]
 > At the time of the v1.4.0 release, in December 2026, the Slovenian Environment Agency's server, `meteo.arso.gov.si`, could not be reached at times from the project's scheduled runs on GitHub's machines, as on 7 December 2026, while it answered from elsewhere. If the download times out, try again later or from another network. The example itself is unchanged.
 
-A measurement needs a value, a unit, and a timestamp. This example maps the latest observation from one weather station to the `WeatherObserved` Smart Data Model. Each reading gets a `unitCode` and an `observedAt`, so later fetches can add observations for the same station instead of replacing earlier readings.
+A measurement needs a value, a unit, and a timestamp. This example maps the latest observation from one weather station to the `WeatherObserved` Smart Data Model. Each reading gets a `unitCode`, and the temperature an `observedAt`, so later fetches can add observations for the same station instead of replacing earlier readings.
 
 ## Get the data
 
@@ -53,7 +53,7 @@ temperature: {
     value: "{{ metData.t }}",
     as: "number",
     unitCode: "CEL",
-    observedAt: "{{ metData.valid_UTC | replace(from='.', to='/') | replace(from=' UTC', to='') }}",
+    observedAt: "{{ metData.valid_UTC | as_datetime(format='%d.%m.%Y %H:%M UTC', timezone='UTC') }}",
 },
 ```
 
@@ -70,11 +70,11 @@ temperature: {
 
 ## observedAt makes it temporal
 
-The feed's `valid_UTC` value is `21.08.2026 10:00 UTC`, which a `DateTime` reader does not read directly. The mapping changes the dots to slashes and removes ` UTC`, producing the supported form `21/08/2026 10:00`, parsed as UTC. That instant becomes the reading's `observedAt`, which is always read as a `DateTime`, and it becomes `dateObserved` too, where `valueType: "DateTime"` asks for the same reading:
+The feed's `valid_UTC` value is `21.08.2026 10:00 UTC`, a spelling no `DateTime` reader knows. The mapping reads it with [`as_datetime`](https://vela-tools.github.io/cassiopeia/docs/guides/templates#time-filters), stating its format and its zone, which gives `2026-08-21T10:00:00Z`. That instant becomes the reading's `observedAt`, which is always read as a `DateTime`, and it becomes `dateObserved` too, where `valueType: "DateTime"` asks for the same reading:
 
 ```json5
 dateObserved: {
-    value: "{{ metData.valid_UTC | replace(from='.', to='/') | replace(from=' UTC', to='') }}",
+    value: "{{ metData.valid_UTC | as_datetime(format='%d.%m.%Y %H:%M UTC', timezone='UTC') }}",
     valueType: "DateTime",
 },
 ```
@@ -86,7 +86,10 @@ An `observedAt` makes the entity temporal. The station ID stays stable, while th
 `WeatherObserved` requires `id`, `type`, `dateObserved`, and `location`. The mapping supplies the timestamp and builds a point from the station's longitude and latitude. The model expects `relativeHumidity` as a ratio in `[0, 1]`, while the feed reports a percentage, so the mapping divides it by 100. The result carries `C62`, the UN/CEFACT code for "one":
 
 ```json5
-relativeHumidity: { value: "{{ metData.rh | int / 100 }}", unitCode: "C62" },
+relativeHumidity: {
+    value: "{{ metData.rh | int / 100 }}",
+    unitCode: "C62",
+},
 ```
 
 The division is one expression, so the attribute keeps the number it gives and needs no `as`.

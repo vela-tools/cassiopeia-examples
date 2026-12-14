@@ -20,7 +20,7 @@
             // geo_point column holds "latitude, longitude" with an unquoted comma.
             dialect: {
                 delimiter: ";",
-                quote: "\"",
+                quote: '"',
                 skipRows: 0,
                 headerRows: 1,
                 terminator: "crlf",
@@ -30,8 +30,8 @@
         {
             // The City of Vienna's current half-hourly concentrations, one row per station. Detection
             // finds the title row and the three-row header by itself; the dialect states only what no
-            // file can tell a reader: the encoding of the µ and ³ in the units, the decimal comma, and
-            // the two markers the city writes for a missing value.
+            // file can tell a reader: the encoding of the µ and ³ in the units, the decimal comma, the
+            // two markers the city writes for a missing value, and the zone of its local times.
             source: "https://www.wien.gv.at/ma22-lgb/umweltgut/lumesakt-v2.csv",
             format: "csv",
             mapping: "vienna-air-quality.json5",
@@ -39,6 +39,7 @@
                 encoding: "windows-1252",
                 decimalSeparator: ",",
                 nullValues: ["NE", "---"],
+                timezone: "Europe/Vienna",
             },
         },
         {

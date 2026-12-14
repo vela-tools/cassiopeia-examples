@@ -13,7 +13,10 @@
             location: { type: "GeoProperty", value: "{{ geometry }}" },
             // GeoServer stamps the whole response once, in the collection's timeStamp, and every
             // feature's record carries the collection's members under featureCollection.
-            dateObserved: { value: "{{ featureCollection.timeStamp }}", valueType: "DateTime" },
+            dateObserved: {
+                value: "{{ featureCollection.timeStamp }}",
+                valueType: "DateTime",
+            },
         },
     },
 }

@@ -86,7 +86,9 @@ The full mapping is in [parking.json5](parking.json5). It maps the street and ho
             allowedVehicleType: { value: ["car"] },
             openingHours: { value: "{{ properties.ZEITRAUM }}" },
             dataProvider: { value: "Stadt Wien" },
-            source: { value: "https://www.data.gv.at/katalog/en/dataset/4315e096-f51e-4b56-8235-57be9789a62c" },
+            source: {
+                value: "https://www.data.gv.at/katalog/en/dataset/4315e096-f51e-4b56-8235-57be9789a62c",
+            },
             location: {
                 type: "GeoProperty",
                 // The feature already contains the geometry, so no coordinate mapping is needed.

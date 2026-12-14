@@ -14,7 +14,9 @@
                 ],
             },
             requiredPermit: {
-                value: ["{% if properties.KATEGORIE == 3 %}specificIdentifiedVehiclePermit{% else %}noPermitNeeded{% endif %}"],
+                value: [
+                    "{% if properties.KATEGORIE == 3 %}specificIdentifiedVehiclePermit{% else %}noPermitNeeded{% endif %}",
+                ],
             },
             allowedVehicleType: { value: ["car"] },
             totalSpotNumber: {
@@ -24,7 +26,9 @@
             },
             openingHours: { value: "{{ properties.ZEITRAUM }}" },
             dataProvider: { value: "Stadt Wien" },
-            source: { value: "https://www.data.gv.at/katalog/en/dataset/4315e096-f51e-4b56-8235-57be9789a62c" },
+            source: {
+                value: "https://www.data.gv.at/katalog/en/dataset/4315e096-f51e-4b56-8235-57be9789a62c",
+            },
             location: { type: "GeoProperty", value: "{{ geometry }}" },
             address: {
                 value: {

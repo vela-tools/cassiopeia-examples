@@ -9,9 +9,21 @@
             dataModel: "dataModel.Aeronautics/Flight",
             // Four relationships, each keyed on the id the source row carries. The Flight model defines
             // all four, so they validate against its schema.
-            belongsToAirline: { type: "Relationship", object: "urn:ngsi-ld:Airline:{{ this[1] }}", objectType: "Airline" },
-            departsFromAirport: { type: "Relationship", object: "urn:ngsi-ld:Airport:{{ this[3] }}", objectType: "Airport" },
-            arrivesToAirport: { type: "Relationship", object: "urn:ngsi-ld:Airport:{{ this[5] }}", objectType: "Airport" },
+            belongsToAirline: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Airline:{{ this[1] }}",
+                objectType: "Airline",
+            },
+            departsFromAirport: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Airport:{{ this[3] }}",
+                objectType: "Airport",
+            },
+            arrivesToAirport: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Airport:{{ this[5] }}",
+                objectType: "Airport",
+            },
             // The primary aircraft: the first of the equipment codes. `tokens` splits the field into its
             // codes and reads a lone numeric code, a plane whose IATA code is all digits, as its text.
             // The guard keeps the whole identifier off a route whose equipment is missing. Linking every

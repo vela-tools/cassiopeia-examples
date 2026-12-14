@@ -24,7 +24,9 @@
                     object: "urn:ngsi-ld:Character:{{ cast | as_json | first | get(key='character') | ascii_id }}",
                     objectType: "Character",
                 },
-                billingOrder: { value: "{{ cast | as_json | first | get(key='order') }}" },
+                billingOrder: {
+                    value: "{{ cast | as_json | first | get(key='order') }}",
+                },
             },
             // `hasCast` links the film to every cast member through one `objectList`. Its `castSize`
             // Property describes the list as a whole. A `ListRelationship` can carry sub-attributes just
@@ -41,7 +43,9 @@
                 objectType: "Person",
                 // TMDB credits an actor once per role, and the `objectList` links each target once,
                 // so the size counts distinct ids: group_by keys the cast by id.
-                castSize: { value: "{{ cast | as_json | group_by(attribute='id') | length }}" },
+                castSize: {
+                    value: "{{ cast | as_json | group_by(attribute='id') | length }}",
+                },
             },
         },
     },

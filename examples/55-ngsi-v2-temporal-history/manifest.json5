@@ -6,7 +6,12 @@
             source: "https://broker.fiware.urbanplatform.portodigital.pt/v2",
             format: "ngsi-v2",
             // The read asks the broker for this type alone.
-            mappings: [{ collection: "NoiseLevelObserved", mapping: "noise-level-observed.json5" }],
+            mappings: [
+                {
+                    collection: "NoiseLevelObserved",
+                    mapping: "noise-level-observed.json5",
+                },
+            ],
             ngsiV2: {
                 // A Simple Query Language expression, which the broker reads as written: the unary name
                 // keeps the stations that have a name. The seven without one have reported nothing since

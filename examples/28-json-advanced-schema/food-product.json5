@@ -21,7 +21,11 @@
             // A Relationship links the product to its brand by URN (clause 4.5.3). No Brand entity is
             // materialised, the relationship carries only the object URN. A brand holds spaces, commas and
             // accents, so ascii_id cleans it into an identifier segment instead of percent-encoding it.
-            brand: { type: "Relationship", object: "urn:ngsi-ld:Brand:{{ brands | ascii_id }}", objectType: "Brand" },
+            brand: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Brand:{{ brands | ascii_id }}",
+                objectType: "Brand",
+            },
             // Energy is reported both per 100 g and per serving. One attribute name with one instance per
             // basis, each tagged with its own datasetId (clause 4.5.5), keeps the two side by side rather
             // than overwriting. Per-serving is often absent, so a product frequently yields one instance.
@@ -63,7 +67,10 @@
             },
             // The Nutri-Score grade is a controlled-vocabulary term, not free text. A VocabProperty stores
             // the IRI that identifies the grade under vocab (clause 4.5.20) rather than a loose letter.
-            nutriScore: { type: "VocabProperty", vocab: "https://example.org/nutriscore/{{ nutriscore_grade }}" },
+            nutriScore: {
+                type: "VocabProperty",
+                vocab: "https://example.org/nutriscore/{{ nutriscore_grade }}",
+            },
             // The NOVA processing group, an integer 1-4, as a plain Property.
             novaGroup: { value: "{{ nova_group }}" },
             // The product's label tags are an ordered list of terms. A ListProperty keeps them as the

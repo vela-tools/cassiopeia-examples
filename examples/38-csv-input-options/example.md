@@ -100,7 +100,7 @@ A CSV input can describe its file in a `dialect`. The Brussels input states ever
 ```json5
 dialect: {
     delimiter: ";",
-    quote: "\"",
+    quote: '"',
     skipRows: 0,
     headerRows: 1,
     terminator: "crlf",
@@ -119,6 +119,7 @@ dialect: {
     encoding: "windows-1252",
     decimalSeparator: ",",
     nullValues: ["NE", "---"],
+    timezone: "Europe/Vienna",
 },
 ```
 
@@ -138,7 +139,7 @@ delimiter ";" · quote "\"" · skipRows 1 · headerRows 3 · terminator "lf" · 
 
 `headerRows 3` is the stacked header. A row directly below the header continues it when each of its non-blank cells is a short label rather than a number or a date, and when it leaves the first column blank while every data row fills it. Each column's header cells are then joined from top to bottom with a space. The NO2 column becomes the field `NO2 HMW µg/m³` and its time column `Zeit-NO2 MESZ`. Two columns that share a measurand but differ further down, such as `PM10 MW24 µg/m³` and `PM10 HMW µg/m³`, become two fields. The first column has no header cell at all, so it is keyed by its zero-based position and read as `{{ this['0'] }}`.
 
-The encoding is the one thing detection gets wrong on the downloaded copy. Windows-1252 and ISO-8859-2 differ only in letters such as `µ` and `³`, which ISO-8859-2 reads as `ľ` and `ł`, and nothing in the bytes tells them apart. Fetched by URL, Cassiopeia weighs the source's domain, and a file from a `.at` domain reads as Windows-1252, but a stated `encoding` settles it either way. `decimalSeparator` and `nullValues` are never detected, since nothing in a file tells a decimal comma or a missing-value token apart from text. Without them, `15,09` and `NE` would both stay strings.
+The encoding is the one thing detection gets wrong on the downloaded copy. Windows-1252 and ISO-8859-2 differ only in letters such as `µ` and `³`, which ISO-8859-2 reads as `ľ` and `ł`, and nothing in the bytes tells them apart. Fetched by URL, Cassiopeia weighs the source's domain, and a file from a `.at` domain reads as Windows-1252, but a stated `encoding` settles it either way. `decimalSeparator`, `nullValues` and `timezone` are never detected: nothing in a file tells a decimal comma or a missing-value token apart from text, or says which zone its local times are in. Without them, `15,09` and `NE` would both stay strings.
 
 ## Mapping the two tables
 
@@ -157,18 +158,21 @@ location: {
     type: "GeoProperty",
     value: {
         type: "Point",
-        coordinates: ["{{ geo_point | split(pat=', ') | last }}", "{{ geo_point | split(pat=', ') | first }}"],
+        coordinates: [
+            "{{ geo_point | split(pat=', ') | last }}",
+            "{{ geo_point | split(pat=', ') | first }}",
+        ],
     },
 },
 ```
 
 Each half is text, and a GeoProperty reads a coordinate that is text as the number it spells (see [GeoProperty](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#geoproperty)).
 
-The Vienna table writes its times as `11.11.2026, 12:00`, in Vienna local time whatever the `MESZ` label says, and writes midnight as `24:00` of the day before. The mapping rebuilds such a time as `2026-11-11T12:00:00[Europe/Vienna]`, and the `DateTime` `valueType` converts it to UTC with the zone's daylight saving rules (see [Read dates and times](https://vela-tools.github.io/cassiopeia/docs/guides/mapping#read-dates-and-times)):
+The Vienna table writes its times as `11.11.2026, 12:00`, in Vienna local time whatever the `MESZ` label says, and writes midnight as `24:00` of the day before. The mapping reads such a time with [`as_datetime`](https://vela-tools.github.io/cassiopeia/docs/guides/templates#time-filters) in the city's format. It reads the time in the zone the dialect states, with the zone's daylight saving rules, and `24:00` as the end of its day, and writes it in UTC:
 
 ```json5
 dateObserved: {
-    value: "{% set p = this['Zeit-NO2 MESZ'] | split(pat=', ') %}{% set d = p[0] | split(pat='.') %}{% if p[1] == '24:00' %}{{ (d[2] ~ '-' ~ d[1] ~ '-' ~ d[0] ~ 'T00:00:00Z') | date_shift(seconds=86400, format='%Y-%m-%dT%H:%M:%S') }}{% else %}{{ d[2] }}-{{ d[1] }}-{{ d[0] }}T{{ p[1] }}:00{% endif %}[Europe/Vienna]",
+    value: "{{ this['Zeit-NO2 MESZ'] | as_datetime(format='%d.%m.%Y, %H:%M') }}",
     valueType: "DateTime",
 },
 ```

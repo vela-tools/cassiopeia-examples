@@ -11,9 +11,15 @@
             dataModel: "dataModel.Weather/WeatherObserved",
             location: {
                 type: "GeoProperty",
-                value: { type: "Point", coordinates: ["{{ longitude }}", "{{ latitude }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: ["{{ longitude }}", "{{ latitude }}"],
+                },
             },
-            dateObserved: { value: "{{ referenceTime }}", valueType: "DateTime" },
+            dateObserved: {
+                value: "{{ referenceTime }}",
+                valueType: "DateTime",
+            },
             temperature: {
                 value: "{% if temperature is defined %}{{ temperature | float - 273.15 }}{% endif %}",
                 unitCode: "CEL",

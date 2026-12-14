@@ -53,7 +53,9 @@ hasLeadActor: {
         object: "urn:ngsi-ld:Character:{{ cast | as_json | first | get(key='character') | ascii_id }}",
         objectType: "Character",
     },
-    billingOrder: { value: "{{ cast | as_json | first | get(key='order') }}" },
+    billingOrder: {
+        value: "{{ cast | as_json | first | get(key='order') }}",
+    },
 },
 ```
 
@@ -71,7 +73,9 @@ hasCast: {
         object: "urn:ngsi-ld:Person:{{ item.id }}",
     },
     objectType: "Person",
-    castSize: { value: "{{ cast | as_json | group_by(attribute='id') | length }}" },
+    castSize: {
+        value: "{{ cast | as_json | group_by(attribute='id') | length }}",
+    },
 },
 ```
 

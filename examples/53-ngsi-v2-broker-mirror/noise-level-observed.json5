@@ -17,12 +17,24 @@
             name: { value: "{{ attributes.name.value }}" },
             // Porto serves the location as geo:json, which the record gives as a GeoJSON geometry. Some
             // stations add a crs member to the value; the geometry is the value as served.
-            location: { type: "GeoProperty", value: "{{ attributes.location.geometry }}" },
+            location: {
+                type: "GeoProperty",
+                value: "{{ attributes.location.geometry }}",
+            },
             // A noise level is an average over a period, which the model requires as its two ends.
-            dateObservedFrom: { value: "{{ attributes.dateObservedFrom.value }}", valueType: "DateTime" },
-            dateObservedTo: { value: "{{ attributes.dateObservedTo.value }}", valueType: "DateTime" },
+            dateObservedFrom: {
+                value: "{{ attributes.dateObservedFrom.value }}",
+                valueType: "DateTime",
+            },
+            dateObservedTo: {
+                value: "{{ attributes.dateObservedTo.value }}",
+                valueType: "DateTime",
+            },
             // The equivalent continuous sound level over that period, observed when the period ended.
-            LAeq: { value: "{{ attributes.LAeq.value }}", observedAt: "{{ attributes.dateObservedTo.value }}" },
+            LAeq: {
+                value: "{{ attributes.LAeq.value }}",
+                observedAt: "{{ attributes.dateObservedTo.value }}",
+            },
         },
     },
 }

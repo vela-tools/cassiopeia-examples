@@ -2,7 +2,7 @@
 
 In [example 2](../02-json-id-collision/example.md), records with the same ID were merged. A time series needs different handling. Every monthly gold price belongs to the same entity, but each row is a separate measurement in time.
 
-Mark each record as an observation by giving an attribute an `observedAt`. Temporality then lives on the attribute (ETSI GS CIM 009 v1.9.1 clause 4.5.5). Cassiopeia can write either the **current state** (one entity per ID, with each attribute keeping its latest observation) or the full **series** (one temporal entity per ID whose attributes are instance arrays). The default is current-state.
+Mark each record as an observation by giving an attribute an `observedAt`. Temporality then lives on the attribute (ETSI GS CIM 009 v1.9.1 clause 4.8). Cassiopeia can write either the **current state** (one entity per ID, with each attribute keeping its latest observation) or the full **series** (one temporal entity per ID whose attributes are instance arrays). The default is current-state.
 
 ## Get the data
 
@@ -58,12 +58,12 @@ The full mapping is in [gold.json5](gold.json5). `GoldPriceObserved` is a plain 
     version: "v5",
     entities: {
         goldPriceObserved: {
-            // All rows describe the same entity. The timestamp on the price keeps observations separate.
+            // All rows describe the same entity; observedAt on the price makes each row an observation of it.
             id: "urn:ngsi-ld:GoldPriceObserved:gold",
             type: "GoldPriceObserved",
             price: {
                 value: "{{ Price }}",
-                // This timestamp prevents a new monthly price from overwriting the previous one.
+                // Current-state output keeps the price with the latest Date; series output keeps every month.
                 observedAt: "{{ Date }}",
             },
         },

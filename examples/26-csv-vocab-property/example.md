@@ -83,7 +83,10 @@ The complete mapping is in [amenity.json5](amenity.json5):
             // @lat/@lon columns alongside the node coordinates.
             location: {
                 type: "GeoProperty",
-                value: { type: "Point", coordinates: ["{{ this['@lon'] }}", "{{ this['@lat'] }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: ["{{ this['@lon'] }}", "{{ this['@lat'] }}"],
+                },
             },
         },
     },

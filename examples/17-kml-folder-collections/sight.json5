@@ -4,10 +4,13 @@
         sightseeing: {
             // The "Places to Stop" folder becomes the `places_to_stop` namespace. Names hold spaces and punctuation, so ascii_id cleans each to an identifier
             // segment: "9/11 Memorial" gives 911Memorial.
-            id: "urn:ngsi-ld:Sightseeing:{{ places_to_stop.properties.name | trim | ascii_id }}",
+            id: "urn:ngsi-ld:Sightseeing:{{ places_to_stop.properties.name | ascii_id }}",
             type: "Sightseeing",
             name: { value: "{{ places_to_stop.properties.name | trim }}" },
-            location: { type: "GeoProperty", value: "{{ places_to_stop.geometry }}" },
+            location: {
+                type: "GeoProperty",
+                value: "{{ places_to_stop.geometry }}",
+            },
         },
     },
 }

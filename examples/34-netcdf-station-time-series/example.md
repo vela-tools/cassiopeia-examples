@@ -86,7 +86,11 @@ id: "urn:ngsi-ld:WeatherObserved:{{ station }}",
 All the records of a buoy now share one entity. Each reading carries an `observedAt` read from the record's `time`, so the readings rank by time instead of overwriting one another, and the latest one wins:
 
 ```json5
-temperature: { value: "{{ ATMP }}", observedAt: "{{ time }}", unitCode: "CEL" },
+temperature: {
+    value: "{{ ATMP }}",
+    observedAt: "{{ time }}",
+    unitCode: "CEL",
+},
 ```
 
 `dateObserved`, which the model requires, carries the same `observedAt`, so it follows the readings to the last one of the day, at 23:50. The result is each buoy's current state. To keep the whole day as a series instead, add `--temporal-representation series`, as the observedAt example shows.

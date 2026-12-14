@@ -14,7 +14,10 @@
                 type: "GeoProperty",
                 // GeoJSON coordinates are ordered longitude, then latitude. The source stores them
                 // as text, and a coordinate template that gives text is read as a number.
-                value: { type: "Point", coordinates: ["{{ lng }}", "{{ lat }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: ["{{ lng }}", "{{ lat }}"],
+                },
             },
         },
     },

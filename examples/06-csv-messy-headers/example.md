@@ -38,7 +38,9 @@ rainyDays: { value: "{{ this['N° giorni con precipitazione'] }}" },
 The bracketed name is the real header, including its parentheses, `>=`, and other punctuation:
 
 ```json5
-intenseDays: { value: "{{ this['N° giorni con precipitazione intensa (>= 20 mm/g)'] }}" },
+intenseDays: {
+    value: "{{ this['N° giorni con precipitazione intensa (>= 20 mm/g)'] }}",
+},
 ```
 
 Cassiopeia keeps a header's text as written, apart from the spaces around it, so the text inside the brackets must match the header exactly.
@@ -59,11 +61,18 @@ The full mapping is in [precipitation.json5](precipitation.json5). It uses year 
             // The Italian source writes decimals with a comma, for example "241,6". Such a value
             // stays text until `as: "number"` reads it.
             totalRainfall: { value: "{{ Totale }}", as: "number" },
-            maxDaily: { value: "{{ this['Massima giornaliera'] }}", as: "number" },
+            maxDaily: {
+                value: "{{ this['Massima giornaliera'] }}",
+                as: "number",
+            },
             rainyDays: { value: "{{ this['N° giorni con precipitazione'] }}" },
             rainyHours: { value: "{{ this['N° ore con precipitazione'] }}" },
-            intenseDays: { value: "{{ this['N° giorni con precipitazione intensa (>= 20 mm/g)'] }}" },
-            intenseHours: { value: "{{ this['N° ore con precipitazione intensa (>= 5 mm/h)'] }}" },
+            intenseDays: {
+                value: "{{ this['N° giorni con precipitazione intensa (>= 20 mm/g)'] }}",
+            },
+            intenseHours: {
+                value: "{{ this['N° ore con precipitazione intensa (>= 5 mm/h)'] }}",
+            },
         },
     },
 }

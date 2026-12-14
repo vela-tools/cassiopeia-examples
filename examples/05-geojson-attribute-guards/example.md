@@ -28,7 +28,9 @@ The same code decides `requiredPermit`: category `3` needs a specific permit, ev
 
 ```json5
 requiredPermit: {
-    value: ["{% if properties.KATEGORIE == 3 %}specificIdentifiedVehiclePermit{% else %}noPermitNeeded{% endif %}"],
+    value: [
+        "{% if properties.KATEGORIE == 3 %}specificIdentifiedVehiclePermit{% else %}noPermitNeeded{% endif %}",
+    ],
 },
 ```
 
@@ -80,7 +82,9 @@ The full mapping is in [parking.json5](parking.json5). It starts from the Smart 
                 ],
             },
             requiredPermit: {
-                value: ["{% if properties.KATEGORIE == 3 %}specificIdentifiedVehiclePermit{% else %}noPermitNeeded{% endif %}"],
+                value: [
+                    "{% if properties.KATEGORIE == 3 %}specificIdentifiedVehiclePermit{% else %}noPermitNeeded{% endif %}",
+                ],
             },
             allowedVehicleType: { value: ["car"] },
             totalSpotNumber: {
@@ -90,7 +94,9 @@ The full mapping is in [parking.json5](parking.json5). It starts from the Smart 
             },
             openingHours: { value: "{{ properties.ZEITRAUM }}" },
             dataProvider: { value: "Stadt Wien" },
-            source: { value: "https://www.data.gv.at/katalog/en/dataset/4315e096-f51e-4b56-8235-57be9789a62c" },
+            source: {
+                value: "https://www.data.gv.at/katalog/en/dataset/4315e096-f51e-4b56-8235-57be9789a62c",
+            },
             location: { type: "GeoProperty", value: "{{ geometry }}" },
             address: {
                 value: {

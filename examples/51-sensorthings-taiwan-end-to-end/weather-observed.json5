@@ -15,47 +15,47 @@
             },
             // The service marks a value it does not have with -99, and a precipitation it does not have with
             // -990, rather than leaving the Observation out. Each attribute's guard drops such a value: a
-            // temperature below -90, and anything else below 0. The outer guard leaves the attribute out
-            // of a record of another property, since a comparison fails on a missing field.
+            // temperature below -90, and anything else below 0. The `is defined` test leaves the attribute
+            // out of a record of another property, since a comparison fails on a missing field.
             temperature: {
-                value: "{% if readings.AirTemperature %}{% if readings.AirTemperature.result > -90 %}{{ readings.AirTemperature.result }}{% endif %}{% endif %}",
+                value: "{% if readings.AirTemperature.result is defined and readings.AirTemperature.result > -90 %}{{ readings.AirTemperature.result }}{% endif %}",
                 observedAt: "{{ readings.AirTemperature.time }}",
                 unitCode: "CEL",
             },
             // Percent, written as the fraction from 0 to 1 the model takes, with C62, the code for one.
             relativeHumidity: {
-                value: "{% if readings.RelativeHumidity %}{% if readings.RelativeHumidity.result >= 0 %}{{ readings.RelativeHumidity.result / 100 }}{% endif %}{% endif %}",
+                value: "{% if readings.RelativeHumidity.result is defined and readings.RelativeHumidity.result >= 0 %}{{ readings.RelativeHumidity.result / 100 }}{% endif %}",
                 observedAt: "{{ readings.RelativeHumidity.time }}",
                 unitCode: "C62",
             },
             // The server writes the unit m/sec, which cefact_unit resolves, but not degrees, so every unit is
             // written as a constant for consistency: MTS, metre per second.
             windSpeed: {
-                value: "{% if readings.WindSpeed %}{% if readings.WindSpeed.result >= 0 %}{{ readings.WindSpeed.result }}{% endif %}{% endif %}",
+                value: "{% if readings.WindSpeed.result is defined and readings.WindSpeed.result >= 0 %}{{ readings.WindSpeed.result }}{% endif %}",
                 observedAt: "{{ readings.WindSpeed.time }}",
                 unitCode: "MTS",
             },
             // DD, degree of angle, from 0 to 360 as the model takes it.
             windDirection: {
-                value: "{% if readings.WindDirection %}{% if readings.WindDirection.result >= 0 %}{{ readings.WindDirection.result }}{% endif %}{% endif %}",
+                value: "{% if readings.WindDirection.result is defined and readings.WindDirection.result >= 0 %}{{ readings.WindDirection.result }}{% endif %}",
                 observedAt: "{{ readings.WindDirection.time }}",
                 unitCode: "DD",
             },
             // The strongest gust of the hour.
             gustSpeed: {
-                value: "{% if readings.PeakGustSpeed %}{% if readings.PeakGustSpeed.result >= 0 %}{{ readings.PeakGustSpeed.result }}{% endif %}{% endif %}",
+                value: "{% if readings.PeakGustSpeed.result is defined and readings.PeakGustSpeed.result >= 0 %}{{ readings.PeakGustSpeed.result }}{% endif %}",
                 observedAt: "{{ readings.PeakGustSpeed.time }}",
                 unitCode: "MTS",
             },
             // Hectopascal, A97.
             atmosphericPressure: {
-                value: "{% if readings.AirPressure %}{% if readings.AirPressure.result >= 0 %}{{ readings.AirPressure.result }}{% endif %}{% endif %}",
+                value: "{% if readings.AirPressure.result is defined and readings.AirPressure.result >= 0 %}{{ readings.AirPressure.result }}{% endif %}",
                 observedAt: "{{ readings.AirPressure.time }}",
                 unitCode: "A97",
             },
             // Millimetres since midnight, local time, MMT.
             precipitation: {
-                value: "{% if readings.Precipitation %}{% if readings.Precipitation.result >= 0 %}{{ readings.Precipitation.result }}{% endif %}{% endif %}",
+                value: "{% if readings.Precipitation.result is defined and readings.Precipitation.result >= 0 %}{{ readings.Precipitation.result }}{% endif %}",
                 observedAt: "{{ readings.Precipitation.time }}",
                 unitCode: "MMT",
             },

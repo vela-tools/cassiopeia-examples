@@ -119,7 +119,7 @@ The discharge at the same instant is a record of its own, holding `readings.Q` a
 
 The mapping is [example 43](../43-sensorthings-latest-read/example.md)'s, unchanged. Its guards already leave out an attribute when the record lacks its reading:
 
-- `waterLevel` is guarded twice: `{% if readings.W %}{% if readings.W.result is defined and readings.W.result >= 0 %}...{% endif %}{% endif %}`. The outer test leaves it out of a discharge record. The inner one leaves it out when the server served the result as `null`, where dividing by 100 would fail. It also leaves out a negative reading, which the model does not allow. Testing `readings.W.result` alone would fail on a record without `readings.W`.
+- `waterLevel` is guarded by `{% if readings.W.result is defined and readings.W.result >= 0 %}...{% endif %}`. A condition reads a field of a missing reading as missing, so the guard leaves the attribute out of a discharge record, and out of one whose result the server served as `null`, where dividing by 100 would fail. It also leaves out a negative reading, which the model does not allow.
 - `flow` carries the same two guards over `readings.Q`, so it is left out of every water-level record.
 
 ## Series output

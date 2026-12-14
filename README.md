@@ -140,7 +140,7 @@ Link routes, airports, airlines, aircraft models, and countries.
 
 Use a ListRelationship when one route has several aircraft models.
 
-<img src="https://img.shields.io/badge/format-json-d97706" alt="format: json" height="20" align="right"> **[Synthetic entities](examples/13-json-synthetic-entities/example.md)** → `Mountain` `Country`
+<img src="https://img.shields.io/badge/format-json-d97706" alt="format: json" height="20" align="right"> **[Entities per item](examples/13-json-synthetic-entities/example.md)** → `Mountain` `Country`
 
 Create country entities from a mountain's country field.
 

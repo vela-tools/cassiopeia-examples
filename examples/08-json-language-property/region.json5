@@ -7,9 +7,9 @@
             type: "Region",
             name: {
                 type: "LanguageProperty",
-                // A languageMap is keyed by BCP-47 language tag, and every value is one localized
-                // string (NGSI-LD 4.5.18). The tag on the left is chosen here; the template on the
-                // right names where that language's text comes from in the record.
+                // A languageMap is keyed by BCP-47 language tag (NGSI-LD 4.5.18). The tag on the left is
+                // chosen here; the template on the right names where that language's text comes from in
+                // the record.
                 languageMap: {
                     // English has no entry under 'translations'; it is the record's own 'name'.
                     en: "{{ name }}",

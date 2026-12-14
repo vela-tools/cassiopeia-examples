@@ -4,11 +4,7 @@
     "title": "Star",
     "description": "A planet-hosting star from the NASA Exoplanet Archive, in the simplified (key-values) NGSI-LD representation this schema validates.",
     "type": "object",
-    "required": [
-        "id",
-        "type",
-        "numberOfPlanets"
-    ],
+    "required": ["id", "type", "numberOfPlanets"],
     "properties": {
         "id": {
             "type": "string",
@@ -16,9 +12,7 @@
         },
         "type": {
             "type": "string",
-            "enum": [
-                "Star"
-            ]
+            "enum": ["Star"]
         },
         "stellarTemperature": {
             "type": "number",

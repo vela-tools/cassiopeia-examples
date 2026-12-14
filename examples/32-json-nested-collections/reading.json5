@@ -17,13 +17,15 @@
                 value: "{% if this['@AirQualityBand'] != 'No data' %}{{ this['@AirQualityIndex'] }}{% endif %}",
                 as: "integer",
             },
-            // The bulletin time is London local time with no offset. The bracketed zone makes the
-            // conversion to UTC follow British Summer Time.
+            // The bulletin time is London local time with no offset. as_datetime reads it in that zone,
+            // so the conversion to UTC follows British Summer Time.
             dateObserved: {
-                value: "{{ Site['@BulletinDate'] | replace(from=' ', to='T') }}[Europe/London]",
+                value: "{{ Site['@BulletinDate'] | as_datetime(timezone='Europe/London') }}",
                 valueType: "DateTime",
             },
-            localAuthority: { value: "{{ LocalAuthority['@LocalAuthorityName'] }}" },
+            localAuthority: {
+                value: "{{ LocalAuthority['@LocalAuthorityName'] }}",
+            },
             refAirQualityMonitoringSite: {
                 type: "Relationship",
                 object: "urn:ngsi-ld:AirQualityMonitoringSite:{{ Site['@SiteCode'] }}",
@@ -31,7 +33,13 @@
             },
             location: {
                 type: "GeoProperty",
-                value: { type: "Point", coordinates: ["{{ Site['@Longitude'] }}", "{{ Site['@Latitude'] }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: [
+                        "{{ Site['@Longitude'] }}",
+                        "{{ Site['@Latitude'] }}",
+                    ],
+                },
             },
         },
     },

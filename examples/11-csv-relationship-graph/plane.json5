@@ -15,7 +15,9 @@
             codeIATA: { value: "{{ this[1] }}", as: "string" },
             // The ICAO code is only kept when it fits the model's pattern; several entries do not, and a
             // merged row whose models disagree on their ICAO code carries none.
-            codeICAO: { value: "{% if this[2] is string and this[2] is matching(pat='^[A-Z][A-Z0-9]{3}$') %}{{ this[2] }}{% endif %}" },
+            codeICAO: {
+                value: "{% if this[2] is string and this[2] is matching(pat='^[A-Z][A-Z0-9]{3}$') %}{{ this[2] }}{% endif %}",
+            },
         },
     },
 }

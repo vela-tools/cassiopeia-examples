@@ -25,7 +25,12 @@ cassiopeia sdm download
 ```json5
 sensorthings: {
     datastreams: "id eq 12572",
-    read: { range: { from: "2020-09-01T00:00:00Z", to: "2020-12-01T00:00:00Z" } },
+    read: {
+        range: {
+            from: "2020-09-01T00:00:00Z",
+            to: "2020-12-01T00:00:00Z",
+        },
+    },
     historicalLocations: true,
 },
 ```

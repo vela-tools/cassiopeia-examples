@@ -8,8 +8,14 @@
             // The read asks the broker for these two types alone, and routes each entity to the mapping
             // of its type.
             mappings: [
-                { collection: "WasteContainer", mapping: "waste-container.json5" },
-                { collection: "WasteContainerModel", mapping: "waste-container-model.json5" },
+                {
+                    collection: "WasteContainer",
+                    mapping: "waste-container.json5",
+                },
+                {
+                    collection: "WasteContainerModel",
+                    mapping: "waste-container-model.json5",
+                },
             ],
         },
     ],

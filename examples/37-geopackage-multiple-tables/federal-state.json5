@@ -11,7 +11,10 @@
             designation: { value: "{{ properties.BEZ }}" },
             nutsCode: { value: "{{ properties.NUTS }}" },
             // The column is declared DATETIME, so the ingestor hands the mapping an ISO 8601 timestamp.
-            validFrom: { value: "{{ properties.BEGINN }}", valueType: "DateTime" },
+            validFrom: {
+                value: "{{ properties.BEGINN }}",
+                valueType: "DateTime",
+            },
             // The geometry arrives already reprojected from UTM zone 32N to WGS 84.
             location: { type: "GeoProperty", value: "{{ geometry }}" },
         },

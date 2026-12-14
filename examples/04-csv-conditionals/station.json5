@@ -21,7 +21,10 @@
             location: {
                 type: "GeoProperty",
                 // GeoJSON coordinates are ordered longitude, then latitude.
-                value: { type: "Point", coordinates: ["{{ LONG_X_4326 }}", "{{ LAT_Y_4326 }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: ["{{ LONG_X_4326 }}", "{{ LAT_Y_4326 }}"],
+                },
             },
             address: {
                 value: {

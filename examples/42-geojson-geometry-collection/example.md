@@ -193,7 +193,10 @@ The check sees numbers outside the range of degrees, not a wrong coordinate syst
 A feature's own members say what the roadwork is. GeoServer states when it answered once, in the collection's `timeStamp`, rather than on every feature. Cassiopeia gives every feature's record the members of its `FeatureCollection` other than `type` and `features` under `featureCollection`, so each Munich roadwork reads the time of the response it came in:
 
 ```json5
-dateObserved: { value: "{{ featureCollection.timeStamp }}", valueType: "DateTime" },
+dateObserved: {
+    value: "{{ featureCollection.timeStamp }}",
+    valueType: "DateTime",
+},
 ```
 
 Every Munich entity of one run gets the same `dateObserved`, the moment the list was true. Berlin has no such member and dates each record itself, by when the VIZ last stored it, which the Berlin mapping writes as `dateModified`. A Berlin feature's record has an empty `featureCollection`, because its collection carries nothing beyond its features.
@@ -239,7 +242,10 @@ The Berlin mapping, in [berlin.json5](berlin.json5), keys each roadwork by the V
             description: { value: "{{ properties.content }}" },
             restriction: { value: "{{ properties.severity }}" },
             // Berlin dates each record by when the VIZ last stored it.
-            dateModified: { value: "{{ properties.tstore }}", valueType: "DateTime" },
+            dateModified: {
+                value: "{{ properties.tstore }}",
+                valueType: "DateTime",
+            },
             // A roadwork is a GeometryCollection of a Point, the marker a map shows, followed by the
             // LineStrings of the road it closes. NGSI-LD admits no GeometryCollection as a GeoProperty
             // value (ETSI GS CIM 009 v1.9.1 clause 4.7.1), and `convert: "flatten"` refuses one that
@@ -276,7 +282,10 @@ The Munich mapping, in [munich.json5](munich.json5), keys each roadwork by the n
             location: { type: "GeoProperty", value: "{{ geometry }}" },
             // GeoServer stamps the whole response once, in the collection's timeStamp, and every
             // feature's record carries the collection's members under featureCollection.
-            dateObserved: { value: "{{ featureCollection.timeStamp }}", valueType: "DateTime" },
+            dateObserved: {
+                value: "{{ featureCollection.timeStamp }}",
+                valueType: "DateTime",
+            },
         },
     },
 }

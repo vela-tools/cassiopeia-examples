@@ -7,7 +7,10 @@
             name: { value: "{{ properties.GEN }}" },
             designation: { value: "{{ properties.BEZ }}" },
             nutsCode: { value: "{{ properties.NUTS }}" },
-            validFrom: { value: "{{ properties.BEGINN }}", valueType: "DateTime" },
+            validFrom: {
+                value: "{{ properties.BEGINN }}",
+                valueType: "DateTime",
+            },
             location: { type: "GeoProperty", value: "{{ geometry }}" },
             // SN_L is the Land's two-digit state key, which is also the identifier the federal-state
             // mapping mints from its own ARS.

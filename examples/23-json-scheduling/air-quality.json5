@@ -15,7 +15,13 @@
             // are read as numbers, in longitude-latitude order.
             location: {
                 type: "GeoProperty",
-                value: { type: "Point", coordinates: ["{{ location.longitude }}", "{{ location.latitude }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: [
+                        "{{ location.longitude }}",
+                        "{{ location.latitude }}",
+                    ],
+                },
             },
             // A sensor reports a handful of readings under sensordatavalues, each tagged by value_type.
             // The template loops that array and emits the one code this attribute wants; when the sensor

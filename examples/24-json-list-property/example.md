@@ -84,7 +84,10 @@ A `ListProperty` is an attribute whose value is an ordered list (ETSI GS CIM 009
 The mapping sets `type: "ListProperty"` and names the array in `valueList`, the member that holds a `ListProperty`'s values:
 
 ```json5
-hourlyCounts: { type: "ListProperty", valueList: "{{ hourlyCounts }}" },
+hourlyCounts: {
+    type: "ListProperty",
+    valueList: "{{ hourlyCounts }}",
+},
 ```
 
 The bare `{{ hourlyCounts }}` reference resolves to the actual array, so all 24 counts pass through, with their types, in the order created by preprocessing. Nothing converts them: a `ListProperty` keeps each item as it is unless `as` names a reading. That order is part of the type's meaning: a `ListProperty` tells consumers to read the values positionally.
@@ -107,14 +110,20 @@ The complete mapping is in [counter.json5](counter.json5):
             dateObserved: { value: "{{ date }}", valueType: "Date" },
             location: {
                 type: "GeoProperty",
-                value: { type: "Point", coordinates: ["{{ longitude }}", "{{ latitude }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: ["{{ longitude }}", "{{ latitude }}"],
+                },
             },
             // The record's hourlyCounts is already a JSON array of 24 integers, one per hour of the day.
             // A ListProperty keeps it as an ordered list (ETSI GS CIM 009 v1.9.1 clause 4.5.21): index 0
             // is the count for hour 00, index 23 the count for hour 23. {{ hourlyCounts }} is a bare field
             // reference, so it resolves to the raw array and the order the preprocessing step built is
             // preserved end to end.
-            hourlyCounts: { type: "ListProperty", valueList: "{{ hourlyCounts }}" },
+            hourlyCounts: {
+                type: "ListProperty",
+                valueList: "{{ hourlyCounts }}",
+            },
         },
     },
 }

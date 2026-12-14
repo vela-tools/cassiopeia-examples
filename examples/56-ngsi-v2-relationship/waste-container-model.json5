@@ -18,11 +18,15 @@
             // One of plastic, wood, metal and other, which Porto serves as the model has them.
             madeOf: { value: "{{ attributes.madeOf.value }}" },
             // Porto serves - where the manufacturer's model name is unknown, so it is left out.
-            modelName: { value: "{% if attributes.modelName.value and attributes.modelName.value != '-' %}{{ attributes.modelName.value }}{% endif %}" },
+            modelName: {
+                value: "{% if attributes.modelName.value and attributes.modelName.value != '-' %}{{ attributes.modelName.value }}{% endif %}",
+            },
             // Porto serves a volume of 0 on every model, a container that would hold nothing, so 0 is
-            // taken for an unknown volume and left out. The outer test leaves out a model without the
+            // taken for an unknown volume and left out. The first test leaves out a model without the
             // attribute, where comparing the missing value would fail the template.
-            cargoVolume: { value: "{% if attributes.cargoVolume.value %}{% if attributes.cargoVolume.value > 0 %}{{ attributes.cargoVolume.value }}{% endif %}{% endif %}" },
+            cargoVolume: {
+                value: "{% if attributes.cargoVolume.value and attributes.cargoVolume.value > 0 %}{{ attributes.cargoVolume.value }}{% endif %}",
+            },
             // c_factor and offset_height are Porto's own, and no model defines them, so they are not
             // written.
         },

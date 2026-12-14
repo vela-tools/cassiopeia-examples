@@ -59,7 +59,10 @@ location: {
     type: "GeoProperty",
     value: {
         type: "Point",
-        coordinates: ["{{ longitude | round(precision=2) }}", "{{ latitude | round(precision=2) }}"],
+        coordinates: [
+            "{{ longitude | round(precision=2) }}",
+            "{{ latitude | round(precision=2) }}",
+        ],
     },
 },
 ```
@@ -78,7 +81,10 @@ cnc_PM2_5:units = "kg/m3" ;
 Multiplying moles by the molar mass gives kilograms, and a kilogram is 10⁹ micrograms. Ozone is therefore the concentration times 0.048 times 10⁹:
 
 ```json5
-o3: { value: "{{ (cnc_O3_gas * 0.048 * 1000000000) | round(precision=1) }}", unitCode: "GQ" },
+o3: {
+    value: "{{ (cnc_O3_gas * 0.048 * 1000000000) | round(precision=1) }}",
+    unitCode: "GQ",
+},
 ```
 
 The parentheses make `round` apply to the whole product, and the value keeps the number `round` gives, so no `as` is needed. Nitrogen dioxide is the same with 0.046. Fine particulate matter is a mixture with no single molar mass, so SILAM already gives it as a mass in kilograms per cubic metre, and only the factor of 10⁹ remains. `GQ` is the UN/CEFACT Common Code for microgram per cubic metre.

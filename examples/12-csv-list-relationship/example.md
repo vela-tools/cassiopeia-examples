@@ -42,7 +42,10 @@ Here it is a `ListRelationship` over the whole equipment field:
 ```json5
 hasAircraftModel: {
     type: "ListRelationship",
-    objectList: { each: "{{ this[8] | tokens }}", object: "urn:ngsi-ld:AircraftModel:{{ item }}" },
+    objectList: {
+        each: "{{ this[8] | tokens }}",
+        object: "urn:ngsi-ld:AircraftModel:{{ item }}",
+    },
     objectType: "AircraftModel",
 },
 ```

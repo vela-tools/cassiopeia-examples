@@ -59,7 +59,9 @@ The `id` is a URI template: the column's value is inserted into the literal text
 The IATA and ICAO codes are optional, but present values must have a fixed shape. The schema expects three uppercase letters for `codeIATA` and four for `codeICAO`. Since the source contains blanks, `\N`, `-`, `N/A`, and real codes, each mapping uses `matching` to keep only values that fit. A value that passes the test is text, and a template whose output is one expression keeps its value's type, so the attribute needs no reading to stay a string.
 
 ```json5
-codeIATA: { value: "{% if this[4] is string and this[4] is matching(pat='^[A-Z]{3}$') %}{{ this[4] }}{% endif %}" },
+codeIATA: {
+    value: "{% if this[4] is string and this[4] is matching(pat='^[A-Z]{3}$') %}{{ this[4] }}{% endif %}",
+},
 ```
 
 The `is string` check comes first because the CSV reader may parse a numeric-looking field as a number, while `matching` expects text. If the check fails, the source produces nothing and the attribute is omitted instead of written with an invalid value.
@@ -86,22 +88,32 @@ Each source has its own mapping. [airport.json5](airport.json5) builds the name,
             // blank, "\N", or a code. `is string` skips a value the CSV reader typed as a number,
             // which `is matching` (a string test) would otherwise error on, and the pattern enforces
             // the shape the model's schema requires.
-            codeIATA: { value: "{% if this[4] is string and this[4] is matching(pat='^[A-Z]{3}$') %}{{ this[4] }}{% endif %}" },
-            codeICAO: { value: "{% if this[5] is string and this[5] is matching(pat='^[A-Z]{4}$') %}{{ this[5] }}{% endif %}" },
+            codeIATA: {
+                value: "{% if this[4] is string and this[4] is matching(pat='^[A-Z]{3}$') %}{{ this[4] }}{% endif %}",
+            },
+            codeICAO: {
+                value: "{% if this[5] is string and this[5] is matching(pat='^[A-Z]{4}$') %}{{ this[5] }}{% endif %}",
+            },
             // Columns 6 and 7 are latitude and longitude; GeoJSON orders a point longitude first.
             location: {
                 type: "GeoProperty",
-                value: { type: "Point", coordinates: ["{{ this[7] }}", "{{ this[6] }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: ["{{ this[7] }}", "{{ this[6] }}"],
+                },
             },
             address: {
-                value: { addressLocality: "{{ this[2] }}", addressCountry: "{{ this[3] }}" },
+                value: {
+                    addressLocality: "{{ this[2] }}",
+                    addressCountry: "{{ this[3] }}",
+                },
             },
         },
     },
 }
 ```
 
-[airline.json5](airline.json5) is smaller. It maps the name, two codes with their airline-specific patterns, and the callsign, which only needs a guard for missing values:
+[airline.json5](airline.json5) is smaller. It maps the name, two codes with their airline-specific patterns, and the callsign, which needs no guard: the CSV reader reads a blank or `\N` cell as null, and a null value leaves the attribute out:
 
 ```json5
 {
@@ -115,10 +127,15 @@ Each source has its own mapping. [airport.json5](airport.json5) builds the name,
             name: { value: "{{ this[1] }}", as: "string" },
             // The source often uses "-", "N/A", or "\N" instead of a two-character IATA code.
             // The guard skips those values, while the pattern keeps only well-formed codes.
-            codeIATA: { value: "{% set code = this[3] | str %}{% if code is matching(pat='^[A-Z0-9]{2}$') %}{{ code }}{% endif %}" },
-            codeICAO: { value: "{% if this[4] is string and this[4] is matching(pat='^[A-Z]{3}$') %}{{ this[4] }}{% endif %}" },
-            // Column 5 is a free-text radio callsign. The guard drops the "\N" and blank values.
-            callSign: { value: "{% if this[5] %}{{ this[5] }}{% endif %}" },
+            codeIATA: {
+                value: "{% set code = this[3] | str %}{% if code is matching(pat='^[A-Z0-9]{2}$') %}{{ code }}{% endif %}",
+            },
+            codeICAO: {
+                value: "{% if this[4] is string and this[4] is matching(pat='^[A-Z]{3}$') %}{{ this[4] }}{% endif %}",
+            },
+            // Column 5 is a free-text radio callsign. The CSV reader reads a blank or "\N" cell as
+            // null, which leaves the attribute out.
+            callSign: { value: "{{ this[5] }}" },
         },
     },
 }

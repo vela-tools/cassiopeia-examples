@@ -8,7 +8,12 @@
             format: "ngsi-v2",
             // The read asks the broker for the types these entries name, so it fetches the weather
             // stations alone, and routes each entity to the mapping of its type.
-            mappings: [{ collection: "WeatherObserved", mapping: "weather-observed.json5" }],
+            mappings: [
+                {
+                    collection: "WeatherObserved",
+                    mapping: "weather-observed.json5",
+                },
+            ],
             // Without an ngsiV2 block, the read takes the broker's default tenant and every service path,
             // which is where Porto keeps its entities. A broker that keeps them in a tenant would name it
             // with ngsiV2: { tenant: "smartcity" }, sent as Fiware-Service, and narrow the read to some
@@ -22,7 +27,12 @@
             // The key comes from the environment, so it is never written into this file, and a run
             // without HEIDELBERG_BARANI_API_KEY set stops before anything is fetched.
             headers: { "X-Gravitee-Api-Key": "${HEIDELBERG_BARANI_API_KEY}" },
-            mappings: [{ collection: "WeatherObserved", mapping: "weather-observed.json5" }],
+            mappings: [
+                {
+                    collection: "WeatherObserved",
+                    mapping: "weather-observed.json5",
+                },
+            ],
             ngsiV2: {
                 // The broker also serves its rain corrections as WeatherObserved entities, with ids
                 // such as urn:ngsiv2:RainCorrection:DE_Heidelberg_69117_35 and no location, which the

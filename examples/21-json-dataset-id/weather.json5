@@ -14,7 +14,10 @@
             // model, so it needs no datasetId.
             location: {
                 type: "GeoProperty",
-                value: { type: "Point", coordinates: ["{{ longitude }}", "{{ latitude }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: ["{{ longitude }}", "{{ latitude }}"],
+                },
             },
 
             temperatureMax: [

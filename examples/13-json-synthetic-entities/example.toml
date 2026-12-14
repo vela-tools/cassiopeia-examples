@@ -1,6 +1,6 @@
 [example]
-title = "Creating synthetic JSON entities from a field"
-label = "Synthetic entities"
+title = "Creating JSON entities from the items of a field"
+label = "Entities per item"
 summary = "Create country entities from a mountain's country field."
 formats = ["json"]
 models = ["Mountain", "Country"]

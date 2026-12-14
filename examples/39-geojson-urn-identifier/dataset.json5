@@ -15,13 +15,19 @@
             // `as: "urn"` admits only a URN and writes it in its normal form.
             metadataIdentifier: { value: "{{ id }}", as: "urn" },
             // The DOI is a scheme and a suffix in two members, which join into the IRI that resolves it.
-            doi: { value: "{{ properties.externalIds[0].scheme }}/{{ properties.externalIds[0].value }}", as: "iri" },
-            contactPage: { value: "{{ properties.contacts[0].links[0].href }}", as: "iri" },
-            // A record names one or two vocabularies its themes come from. The template gathers their
-            // schemes into one text and splits it, and `as: "iri"` then reads every item of the list.
+            doi: {
+                value: "{{ properties.externalIds[0].scheme }}/{{ properties.externalIds[0].value }}",
+                as: "iri",
+            },
+            contactPage: {
+                value: "{{ properties.contacts[0].links[0].href }}",
+                as: "iri",
+            },
+            // A record names one or two vocabularies its themes come from. The list comprehension gives
+            // their schemes as an array, and `as: "iri"` then reads every item of the list.
             themeSchemes: {
                 type: "ListProperty",
-                valueList: "{% set_global schemes = '' %}{% for theme in properties.themes %}{% set_global schemes = schemes ~ theme.scheme ~ ' ' %}{% endfor %}{% if schemes != '' %}{{ schemes | trim | split(pat=' ') }}{% endif %}",
+                valueList: "{{ [ theme.scheme for theme in properties.themes ] }}",
                 as: "iri",
             },
             location: { type: "GeoProperty", value: "{{ geometry }}" },

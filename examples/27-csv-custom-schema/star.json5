@@ -7,7 +7,11 @@
             id: "urn:ngsi-ld:Star:{{ hostname | ascii_id }}",
             type: "Star",
             // UN/CEFACT Common Code for kelvin.
-            stellarTemperature: { value: "{{ st_teff }}", as: "number", unitCode: "KEL" },
+            stellarTemperature: {
+                value: "{{ st_teff }}",
+                as: "number",
+                unitCode: "KEL",
+            },
             // Solar radii: no UN/CEFACT code exists, so the custom term carries the unit.
             stellarRadius: { value: "{{ st_rad }}", as: "number" },
             // Solar masses: likewise outside UN/CEFACT.

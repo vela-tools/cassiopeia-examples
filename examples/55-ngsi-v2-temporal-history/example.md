@@ -126,9 +126,18 @@ That was the reading of 13:40 UTC, 69 dB, served at 13:43 UTC on 9 December 2026
 The mapping keeps each reading at `dateObservedTo`. A history kept at the broker's times would place every reading a few minutes late, by a lag that differs from one reading to the next:
 
 ```json5
-dateObservedFrom: { value: "{{ attributes.dateObservedFrom.value }}", valueType: "DateTime" },
-dateObservedTo: { value: "{{ attributes.dateObservedTo.value }}", valueType: "DateTime" },
-LAeq: { value: "{{ attributes.LAeq.value }}", observedAt: "{{ attributes.dateObservedTo.value }}" },
+dateObservedFrom: {
+    value: "{{ attributes.dateObservedFrom.value }}",
+    valueType: "DateTime",
+},
+dateObservedTo: {
+    value: "{{ attributes.dateObservedTo.value }}",
+    valueType: "DateTime",
+},
+LAeq: {
+    value: "{{ attributes.LAeq.value }}",
+    observedAt: "{{ attributes.dateObservedTo.value }}",
+},
 ```
 
 [noise-level-observed.json5](noise-level-observed.json5) is example 53's mapping, unchanged but for the comment on `LAeq`, and [example 53](../53-ngsi-v2-broker-mirror/example.md#the-mappings) explains its other lines. `LAeq` is the only attribute with an `observedAt`.
@@ -142,7 +151,12 @@ LAeq: { value: "{{ attributes.LAeq.value }}", observedAt: "{{ attributes.dateObs
         {
             source: "https://broker.fiware.urbanplatform.portodigital.pt/v2",
             format: "ngsi-v2",
-            mappings: [{ collection: "NoiseLevelObserved", mapping: "noise-level-observed.json5" }],
+            mappings: [
+                {
+                    collection: "NoiseLevelObserved",
+                    mapping: "noise-level-observed.json5",
+                },
+            ],
             ngsiV2: {
                 q: "name",
                 read: {

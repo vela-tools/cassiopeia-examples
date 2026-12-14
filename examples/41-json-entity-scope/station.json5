@@ -19,7 +19,10 @@
             tidal: { value: "{{ tidal }}" },
             location: {
                 type: "GeoProperty",
-                value: { type: "Point", coordinates: ["{{ lng }}", "{{ lat }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: ["{{ lng }}", "{{ lat }}"],
+                },
             },
         },
     },

@@ -8,7 +8,10 @@
             name: { value: "{{ thing.properties.stationName }}" },
             stationID: { value: "{{ thing.properties.stationCode }}" },
             location: { type: "GeoProperty", value: "{{ location }}" },
-            observationDateTime: { value: "{{ readings['淹水深度'].time }}", valueType: "DateTime" },
+            observationDateTime: {
+                value: "{{ readings['淹水深度'].time }}",
+                valueType: "DateTime",
+            },
             // The depth of water on the street, served in centimetres and written in metres.
             currentLevel: {
                 value: "{% if readings['淹水深度'].result >= 0 %}{{ readings['淹水深度'].result / 100 }}{% endif %}",

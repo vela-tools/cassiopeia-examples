@@ -20,8 +20,16 @@
             nativeName: { value: "{{ native }}" },
             // A country points up the hierarchy at both its region and its subregion. A record whose
             // foreign key is absent, Antarctica has no subregion, simply omits that relationship.
-            region: { type: "Relationship", object: "urn:ngsi-ld:Region:{{ region_id }}", objectType: "Region" },
-            subregion: { type: "Relationship", object: "urn:ngsi-ld:Subregion:{{ subregion_id }}", objectType: "Subregion" },
+            region: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Region:{{ region_id }}",
+                objectType: "Region",
+            },
+            subregion: {
+                type: "Relationship",
+                object: "urn:ngsi-ld:Subregion:{{ subregion_id }}",
+                objectType: "Subregion",
+            },
             alpha2Code: { value: "{{ iso2 }}" },
             alpha3Code: { value: "{{ iso3 }}" },
             // A numeric code with a meaningful leading zero. The source holds it as text, and a value
@@ -32,7 +40,11 @@
             topLevelDomain: { value: "{{ tld }}" },
             // A nested object Property built from three flat source fields.
             currency: {
-                value: { code: "{{ currency }}", name: "{{ currency_name }}", symbol: "{{ currency_symbol }}" },
+                value: {
+                    code: "{{ currency }}",
+                    name: "{{ currency_name }}",
+                    symbol: "{{ currency_symbol }}",
+                },
             },
             population: { value: "{{ population }}" },
             grossDomesticProduct: { value: "{{ gdp }}" },
@@ -42,7 +54,10 @@
             // GeoJSON orders a point longitude first; the source stores the two as decimal-degree strings.
             location: {
                 type: "GeoProperty",
-                value: { type: "Point", coordinates: ["{{ longitude }}", "{{ latitude }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: ["{{ longitude }}", "{{ latitude }}"],
+                },
             },
             wikidataId: { value: "{{ wikiDataId }}" },
         },

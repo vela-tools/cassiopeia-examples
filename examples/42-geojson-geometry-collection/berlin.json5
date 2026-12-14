@@ -12,7 +12,10 @@
             description: { value: "{{ properties.content }}" },
             restriction: { value: "{{ properties.severity }}" },
             // Berlin dates each record by when the VIZ last stored it.
-            dateModified: { value: "{{ properties.tstore }}", valueType: "DateTime" },
+            dateModified: {
+                value: "{{ properties.tstore }}",
+                valueType: "DateTime",
+            },
             // A roadwork is a GeometryCollection of a Point, the marker a map shows, followed by the
             // LineStrings of the road it closes. NGSI-LD admits no GeometryCollection as a GeoProperty
             // value (ETSI GS CIM 009 v1.9.1 clause 4.7.1), and `convert: "flatten"` refuses one that

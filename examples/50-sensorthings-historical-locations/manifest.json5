@@ -11,7 +11,12 @@
                 datastreams: "id eq 12572",
                 // Three months of autumn 2020, in which the station was given a new position. The
                 // station has since been replaced, so the range reads the same data on every run.
-                read: { range: { from: "2020-09-01T00:00:00Z", to: "2020-12-01T00:00:00Z" } },
+                read: {
+                    range: {
+                        from: "2020-09-01T00:00:00Z",
+                        to: "2020-12-01T00:00:00Z",
+                    },
+                },
                 // After the Observations, read the HistoricalLocations of the station's Thing within
                 // the same range: each place it was recorded at, and when.
                 historicalLocations: true,

@@ -16,7 +16,12 @@
                 multiDatastreams: "id eq 4",
                 // A fixed two hours of January 2024. The station stopped reporting soon after, so the
                 // range reads the same Observations on every run.
-                read: { range: { from: "2024-01-19T18:00:00Z", to: "2024-01-19T20:00:00Z" } },
+                read: {
+                    range: {
+                        from: "2024-01-19T18:00:00Z",
+                        to: "2024-01-19T20:00:00Z",
+                    },
+                },
             },
         },
     ],

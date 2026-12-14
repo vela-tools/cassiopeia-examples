@@ -74,12 +74,15 @@ Each mapping reads the placemark's name and geometry through its folder namespac
 ```json5
 // station.json5, "Citi Bike - W 15 St & 10 Ave" becomes "W 15 St & 10 Ave"
 citiBikeStation: {
-    id: "urn:ngsi-ld:CitiBikeStation:{{ citi_bike_stations.properties.name | regex_replace(pattern='^Citi Bike[^0-9A-Za-z]+', rep='') | trim | ascii_id }}",
+    id: "urn:ngsi-ld:CitiBikeStation:{{ citi_bike_stations.properties.name | regex_replace(pattern='^Citi Bike[^0-9A-Za-z]+', rep='') | ascii_id }}",
     type: "CitiBikeStation",
     name: {
         value: "{{ citi_bike_stations.properties.name | regex_replace(pattern='^Citi Bike[^0-9A-Za-z]+', rep='') | trim }}",
     },
-    location: { type: "GeoProperty", value: "{{ citi_bike_stations.geometry }}" },
+    location: {
+        type: "GeoProperty",
+        value: "{{ citi_bike_stations.geometry }}",
+    },
 },
 ```
 
@@ -89,7 +92,7 @@ The sight mapping reads name and location directly. The rental mapping cannot ke
 
 ```json5
 // rental.json5, "Bike Rent NYC" at two branches becomes two entities
-id: "urn:ngsi-ld:BikeRentalShop:{{ where_to_get_bikes.properties.name | trim | ascii_id }}-{{ geohash(lat=where_to_get_bikes.geometry.coordinates[1], lon=where_to_get_bikes.geometry.coordinates[0]) }}",
+id: "urn:ngsi-ld:BikeRentalShop:{{ where_to_get_bikes.properties.name | ascii_id }}-{{ geohash(lat=where_to_get_bikes.geometry.coordinates[1], lon=where_to_get_bikes.geometry.coordinates[0]) }}",
 ```
 
 A placemark's point has the GeoJSON shape, longitude first, so `coordinates[1]` is the latitude and `coordinates[0]` the longitude.

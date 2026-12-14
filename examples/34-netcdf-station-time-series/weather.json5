@@ -11,12 +11,27 @@
             // A moored buoy's position is a station variable, so every record of the buoy holds it.
             location: {
                 type: "GeoProperty",
-                value: { type: "Point", coordinates: ["{{ longitude }}", "{{ latitude }}"] },
+                value: {
+                    type: "Point",
+                    coordinates: ["{{ longitude }}", "{{ latitude }}"],
+                },
             },
-            dateObserved: { value: "{{ time }}", valueType: "DateTime", observedAt: "{{ time }}" },
+            dateObserved: {
+                value: "{{ time }}",
+                valueType: "DateTime",
+                observedAt: "{{ time }}",
+            },
             // ERDDAP serves NDBC's temperatures in degrees Celsius. CEL is the UN/CEFACT code for it.
-            temperature: { value: "{{ ATMP }}", observedAt: "{{ time }}", unitCode: "CEL" },
-            dewPoint: { value: "{{ DEWP }}", observedAt: "{{ time }}", unitCode: "CEL" },
+            temperature: {
+                value: "{{ ATMP }}",
+                observedAt: "{{ time }}",
+                unitCode: "CEL",
+            },
+            dewPoint: {
+                value: "{{ DEWP }}",
+                observedAt: "{{ time }}",
+                unitCode: "CEL",
+            },
             // The model wants relative humidity as a ratio in [0, 1]; the buoys report a dew point
             // instead. The Magnus formula, with the coefficients of Alduchov and Eskridge (1996), gives
             // the ratio from the dew point and the air temperature. A reading the buoy missed is masked
@@ -28,12 +43,29 @@
                 unitCode: "C62",
             },
             // NDBC reports pressure in hectopascals, the unit the model uses. A97 is hectopascal.
-            atmosphericPressure: { value: "{{ BAR }}", observedAt: "{{ time }}", unitCode: "A97" },
+            atmosphericPressure: {
+                value: "{{ BAR }}",
+                observedAt: "{{ time }}",
+                unitCode: "A97",
+            },
             // The file stores the direction as a float, such as 74.0, and the model wants whole degrees.
-            windDirection: { value: "{{ WD }}", as: "integer", observedAt: "{{ time }}", unitCode: "DD" },
+            windDirection: {
+                value: "{{ WD }}",
+                as: "integer",
+                observedAt: "{{ time }}",
+                unitCode: "DD",
+            },
             // NDBC reports wind in metres per second, the unit the model uses. MTS is metre per second.
-            windSpeed: { value: "{{ WSPD }}", observedAt: "{{ time }}", unitCode: "MTS" },
-            gustSpeed: { value: "{{ GST }}", observedAt: "{{ time }}", unitCode: "MTS" },
+            windSpeed: {
+                value: "{{ WSPD }}",
+                observedAt: "{{ time }}",
+                unitCode: "MTS",
+            },
+            gustSpeed: {
+                value: "{{ GST }}",
+                observedAt: "{{ time }}",
+                unitCode: "MTS",
+            },
         },
     },
 }

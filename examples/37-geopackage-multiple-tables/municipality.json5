@@ -7,7 +7,10 @@
             name: { value: "{{ properties.GEN }}" },
             designation: { value: "{{ properties.BEZ }}" },
             nutsCode: { value: "{{ properties.NUTS }}" },
-            validFrom: { value: "{{ properties.BEGINN }}", valueType: "DateTime" },
+            validFrom: {
+                value: "{{ properties.BEGINN }}",
+                valueType: "DateTime",
+            },
             location: { type: "GeoProperty", value: "{{ geometry }}" },
             // The first five digits of a municipality's twelve-digit regional key are the state, the
             // administrative region, and the district, held in SN_L, SN_R, and SN_K. They are the identifier

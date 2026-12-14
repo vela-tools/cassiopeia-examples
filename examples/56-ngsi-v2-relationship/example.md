@@ -133,7 +133,9 @@ The model's id `wastecontainermodel:5d9b137796c0fc75791beab4` is outside the nam
 The model's enumeration of categories holds `fixed`, `ground`, `other`, `portable` and `underground`, and Porto serves `["Superficie"]`, a container at street level:
 
 ```json5
-category: { value: "{% if attributes.category.value %}{{ [ 'ground' for c in attributes.category.value if c == 'Superficie' ] }}{% endif %}" },
+category: {
+    value: "{% if attributes.category.value %}{{ [ 'ground' for c in attributes.category.value if c == 'Superficie' ] }}{% endif %}",
+},
 ```
 
 The list comprehension writes each item `Superficie` as `ground` and leaves any other item out. It is the template's only expression, so its value stays an array ([Keep a value's type](https://vela-tools.github.io/cassiopeia/docs/guides/templates#keep-a-values-type)), and a category left with no item is an empty array, which leaves the attribute out without a warning. Written as served, `["Superficie"]` would fail the model's schema, and under `fail-when-schema` stop the run.
@@ -141,9 +143,15 @@ The list comprehension writes each item `Superficie` as `ground` and leaves any 
 Porto serves `-` where a value is unknown, which is no serial number and no model name, and a volume of `0` on every model, a container that would hold nothing. The mappings leave all three out:
 
 ```json5
-serialNumber: { value: "{% if attributes.serialNumber.value and attributes.serialNumber.value != '-' %}{{ attributes.serialNumber.value }}{% endif %}" },
-modelName: { value: "{% if attributes.modelName.value and attributes.modelName.value != '-' %}{{ attributes.modelName.value }}{% endif %}" },
-cargoVolume: { value: "{% if attributes.cargoVolume.value %}{% if attributes.cargoVolume.value > 0 %}{{ attributes.cargoVolume.value }}{% endif %}{% endif %}" },
+serialNumber: {
+    value: "{% if attributes.serialNumber.value and attributes.serialNumber.value != '-' %}{{ attributes.serialNumber.value }}{% endif %}",
+},
+modelName: {
+    value: "{% if attributes.modelName.value and attributes.modelName.value != '-' %}{{ attributes.modelName.value }}{% endif %}",
+},
+cargoVolume: {
+    value: "{% if attributes.cargoVolume.value and attributes.cargoVolume.value > 0 %}{{ attributes.cargoVolume.value }}{% endif %}",
+},
 ```
 
 Each first tests that the attribute is there, since a comparison of a value the record lacks would fail the template. `name`, `height`, `depth` and `madeOf` are written as served. `c_factor` and `offset_height` are Porto's own, no model defines them, and the mapping does not name them, so they are not written.

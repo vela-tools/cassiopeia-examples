@@ -57,7 +57,7 @@ The mapping chooses the tag on the left; it does not have to copy one from the s
 
 ## Read a hyphenated source key
 
-Two source keys, `pt-BR` and `zh-CN`, contain hyphens. A template cannot read them with a dot: `{{ translations.pt-BR }}` is parsed as `translations.pt` minus `BR`. The `get` filter looks up the exact key instead:
+Two source keys, `pt-BR` and `zh-CN`, contain hyphens. A template cannot read them with a dot: Cassiopeia refuses `{{ translations.pt-BR }}` when it loads the mapping, since Tera would read it as `translations.pt` minus `BR`. The `get` filter looks up the exact key instead:
 
 ```json5
 "pt-BR": "{{ translations | get(key='pt-BR') }}",
@@ -79,9 +79,9 @@ The full mapping is in [region.json5](region.json5):
             type: "Region",
             name: {
                 type: "LanguageProperty",
-                // A languageMap is keyed by BCP-47 language tag, and every value is one localized
-                // string (NGSI-LD 4.5.18). The tag on the left is chosen here; the template on the
-                // right names where that language's text comes from in the record.
+                // A languageMap is keyed by BCP-47 language tag (NGSI-LD 4.5.18). The tag on the left is
+                // chosen here; the template on the right names where that language's text comes from in
+                // the record.
                 languageMap: {
                     // English has no entry under 'translations'; it is the record's own 'name'.
                     en: "{{ name }}",

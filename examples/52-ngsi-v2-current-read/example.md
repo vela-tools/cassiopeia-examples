@@ -226,13 +226,23 @@ The mapping reads `entity.id`, `entity.servicePath` and `entity.dateExpires`, th
         {
             source: "https://broker.fiware.urbanplatform.portodigital.pt/v2",
             format: "ngsi-v2",
-            mappings: [{ collection: "WeatherObserved", mapping: "weather-observed.json5" }],
+            mappings: [
+                {
+                    collection: "WeatherObserved",
+                    mapping: "weather-observed.json5",
+                },
+            ],
         },
         {
             source: "https://api.datenplattform.heidelberg.de/ckan/or/environment/main/barani/v2",
             format: "ngsi-v2",
             headers: { "X-Gravitee-Api-Key": "${HEIDELBERG_BARANI_API_KEY}" },
-            mappings: [{ collection: "WeatherObserved", mapping: "weather-observed.json5" }],
+            mappings: [
+                {
+                    collection: "WeatherObserved",
+                    mapping: "weather-observed.json5",
+                },
+            ],
             ngsiV2: {
                 idPattern: "^urn:ngsiv2:WeatherObserved:",
             },
@@ -297,8 +307,14 @@ name: { value: "{{ attributes.name.value | percent_decode }}" },
 Orion refuses characters such as `<` and `>` in a value, so some producers percent-encode text before they store it. One of Porto's stations is named `SMPC%20Porto`. [`percent_decode`](https://vela-tools.github.io/cassiopeia/docs/guides/templates#percent-decoding) gives back the text it encodes, and leaves text without an encoding, such as `Pólo Asprela`, as it is.
 
 ```json5
-location: { type: "GeoProperty", value: "{{ attributes.location.geometry }}" },
-dateObserved: { value: "{{ attributes.dateObserved.value }}", valueType: "DateTime" },
+location: {
+    type: "GeoProperty",
+    value: "{{ attributes.location.geometry }}",
+},
+dateObserved: {
+    value: "{{ attributes.dateObserved.value }}",
+    valueType: "DateTime",
+},
 ```
 
 The location is the record's geometry. Heidelberg types `dateObserved` as `Text` on 23 of its 25 stations and Porto as `DateTime`; `valueType: "DateTime"` reads either as a time and writes it in UTC.
