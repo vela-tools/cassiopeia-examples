@@ -5,13 +5,6 @@ summary = "Read the newest water level and discharge of every river gauge from a
 formats = ["sensorthings"]
 models = ["WaterObserved"]
 
-# The publisher's server is offline: every request is redirected to a maintenance notice, so the
-# mapping run fails at its first request. The page's warning box says the same.
-[known-outage]
-reason = "kshww2.thueringen.de redirects every request to a notice that access is suspended while the server is patched against CVE-2026-109618 and CVE-2026-109619"
-fails-at = "run"
-until = "2027-01-31"
-
 [requirements]
 smart-data-models = true
 

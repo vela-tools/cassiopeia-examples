@@ -5,6 +5,13 @@ summary = "Map air quality stations whose place is served twice, as a point and 
 formats = ["sensorthings"]
 models = ["PointOfInterest"]
 
+# The service answers 500 to every query of its Things and Datastreams, so the mapping run fails at its
+# first request. The page's warning box says the same.
+[known-outage]
+reason = "STA_AirQuality_v2 on sta.colife.org.tw answers 500 Internal Server Error to every query of its Things and Datastreams"
+fails-at = "run"
+until = "2027-01-31"
+
 [requirements]
 smart-data-models = true
 

@@ -1,5 +1,8 @@
 # Keeping the history of an NGSI-v2 broker in an NGSI-LD broker
 
+> [!WARNING]
+> At the time of the v1.4.0 release, in December 2026, Porto's noise stations had served no new reading since 07:33 UTC on 13 December 2026: the broker still answered, but no station's `dateModified` moved. The first cycle reads back one hour, so until the stations report again a run sends nothing to the broker and the runner's check of its entities fails, and the output quoted on this page is that of an earlier run. Once the stations report again, the example runs as written.
+
 [Example 53](../53-ngsi-v2-broker-mirror/example.md) mirrors Porto's stations into an NGSI-LD broker's current state, where each reading replaces the one before. The NGSI-v2 broker keeps no history either, so a city that wants to know how loud a street was at three in the morning a week ago needs every reading kept somewhere. This example reads Porto's noise stations incrementally, a cycle every five minutes, and sends each station that changed to the temporal API of a local NGSI-LD broker, which keeps every reading as one more instance of its attribute (ETSI GS CIM 009 v1.9.1, clause 5.6.11). On the way it narrows the read with `q`, the broker's own query language, and picks which of a record's times a reading is kept at.
 
 ## Get the data

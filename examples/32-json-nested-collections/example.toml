@@ -5,6 +5,13 @@ summary = "Map records nested several arrays deep, each reading what encloses it
 formats = ["json"]
 models = ["AirQualityMonitoringSite", "AirQualityIndexObserved"]
 
+# The publisher's API does not answer: every connection times out, so the datasets cannot be
+# downloaded and the run fails at the fetch stage. The page's warning box says the same.
+[known-outage]
+reason = "api.erg.ic.ac.uk and www.londonair.org.uk time out on every connection"
+fails-at = "fetch"
+until = "2027-01-31"
+
 [requirements]
 smart-data-models = false
 

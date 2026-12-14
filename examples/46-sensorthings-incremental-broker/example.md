@@ -1,8 +1,5 @@
 # Reading new SensorThings readings into a broker on a schedule
 
-> [!WARNING]
-> At the time of the v1.4.0 release, in December 2026, the Thuringian State Office for Environment, Mining and Nature Conservation had taken its SensorThings server, `https://kshww2.thueringen.de/FROST-Server/v1.1`, offline. Every request is redirected to a notice that access is suspended while the server is patched against a critical PHP vulnerability (CVE-2026-109618 and CVE-2026-109619), and that it will be back shortly. Until it is, a run of this example fails at its first request, and the output quoted on this page is that of an earlier run. Once the server answers again, the example runs as written.
-
 [Example 44](../44-sensorthings-range-read/example.md) read a fixed span before each run, so a run every hour over six hours reads every reading six times. This example reads each reading once. An incremental read keeps a cursor, a small store that records how far it has read each data stream. Each cycle reads only what the server gained since the last successful cycle. A schedule runs a cycle every five minutes, and each cycle delivers its readings to the temporal API of a local NGSI-LD broker in one piece.
 
 ## Get the data

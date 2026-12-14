@@ -5,12 +5,13 @@ summary = "Read five live SensorThings services incrementally into one broker ev
 formats = ["sensorthings"]
 models = ["AirQualityObserved", "WeatherObserved", "WaterObserved", "FloodMonitoring"]
 
-# Four of the five services have stopped reporting. The run still works and writes the air quality
-# sensors, and the checks for everything the other four serve fail, so the outage shows at the verify
-# stage. The page's warning box says the same.
+# Four of the five services answer 500 to the queries the manifest makes, so every cycle fails at its
+# first request to one of them. The manifest carries on past a failed cycle, and the interrupted run
+# still exits non-zero for it, so the run fails at the run stage rather than at the checks. The page's
+# warning box says the same.
 [known-outage]
-reason = "STA_Weather, STA_Rain, STA_RainSewer and STA_WaterResource_v2 on sta.colife.org.tw have served no new reading since the evening of 2026-12-07, UTC"
-fails-at = "verify"
+reason = "STA_Weather, STA_Rain, STA_RainSewer and STA_WaterResource_v2 on sta.colife.org.tw answer 500 Internal Server Error to queries, after serving no new reading since the evening of 2026-12-07, UTC"
+fails-at = "run"
 until = "2027-01-31"
 
 [requirements]

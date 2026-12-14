@@ -1,8 +1,5 @@
 # Choosing among repeated SensorThings readings
 
-> [!WARNING]
-> At the time of the v1.4.0 release, in December 2026, the Thuringian State Office for Environment, Mining and Nature Conservation had taken its SensorThings server, `https://kshww2.thueringen.de/FROST-Server/v1.1`, offline. Every request is redirected to a notice that access is suspended while the server is patched against a critical PHP vulnerability (CVE-2026-109618 and CVE-2026-109619), and that it will be back shortly. Until it is, a run of this example fails at its first request, and the output quoted on this page is that of an earlier run. Once the server answers again, the example runs as written.
-
 [Example 43](../43-sensorthings-latest-read/example.md) selected one Datastream per property and gauge, so each reading had a plain key: `readings.W`, `readings.Q`. Drop that narrowing and most gauges of the Thuringian network serve each property twice, once as a daily value and once every 15 minutes. A record then holds two readings of the same name, and only one of them can keep it. This example shows which one keeps the plain key, and why `readings.W` then misleads. Its mapping runs over many gauges and picks each reading by its Datastream, not by its key. The run writes one `WaterObserved` per gauge, holding its finest water level and discharge.
 
 ## Get the data

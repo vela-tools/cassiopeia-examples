@@ -5,6 +5,14 @@ summary = "Keep every reading of a city's noise stations from its NGSI-v2 broker
 formats = ["ngsi-v2"]
 models = ["NoiseLevelObserved"]
 
+# The noise stations have stopped reporting. The run still works and finds nothing new to send, and the
+# check for the broker's entities fails, so the outage shows at the verify stage. The page's warning
+# box says the same.
+[known-outage]
+reason = "the NoiseLevelObserved stations on broker.fiware.urbanplatform.portodigital.pt have served no new reading since 2026-12-13T07:33Z"
+fails-at = "verify"
+until = "2027-01-31"
+
 [requirements]
 smart-data-models = true
 # The incremental read keeps a cursor, so a container run mounts a host folder for it.

@@ -1,5 +1,8 @@
 # Mapping nested JSON collections
 
+> [!WARNING]
+> At the time of the v1.4.0 release, in December 2026, the London Air Quality Network's API, `https://api.erg.ic.ac.uk/AirQuality`, and its website, `www.londonair.org.uk`, did not answer: every connection timed out. Until they answer again, a run of this example fails while it downloads its datasets, and the output quoted on this page is that of an earlier run. Once the API answers again, the example runs as written.
+
 A JSON API often keeps its records several arrays deep, below objects that are not records at all. Cassiopeia can read such a document as **nested collections**: every array of objects is a collection labelled with the member path that leads to it, and a manifest maps the collections it lists. This example maps the London Air Quality Network's site register and its hourly air-quality index, and produces one entity per monitoring site and one per pollutant reading.
 
 The [KML collections example](../17-kml-folder-collections/example.md) routed the folders of one file to their own mappings. Here the collections are JSON arrays, and a record also reads the objects that enclose it, so a pollutant reading can name the site it was measured at.

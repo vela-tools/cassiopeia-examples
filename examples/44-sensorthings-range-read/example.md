@@ -1,8 +1,5 @@
 # Reading a time range from a SensorThings server
 
-> [!WARNING]
-> At the time of the v1.4.0 release, in December 2026, the Thuringian State Office for Environment, Mining and Nature Conservation had taken its SensorThings server, `https://kshww2.thueringen.de/FROST-Server/v1.1`, offline. Every request is redirected to a notice that access is suspended while the server is patched against a critical PHP vulnerability (CVE-2026-109618 and CVE-2026-109619), and that it will be back shortly. Until it is, a run of this example fails at its first request, and the output quoted on this page is that of an earlier run. Once the server answers again, the example runs as written.
-
 [Example 43](../43-sensorthings-latest-read/example.md) read the newest reading of each river gauge, one record per gauge. This example reads every reading of the last six hours from the same server. A range read gives one record per Observation, so each gauge has many records. The run folds them into one `WaterObserved` entity per gauge, with one water level instance and one discharge instance per reading. That needs series output, and the run refuses to start without it.
 
 ## Get the data
