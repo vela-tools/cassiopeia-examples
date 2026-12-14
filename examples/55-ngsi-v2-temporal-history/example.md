@@ -211,7 +211,7 @@ docker run --rm \
     --volume "$HOME/.cache/cassiopeia-examples/schemas:/var/lib/cassiopeia/schemas" \
     --volume "$HOME/.cache/cassiopeia-examples/cursors:/var/lib/cassiopeia/cursors" \
     --workdir /data \
-    ghcr.io/vela-tools/cassiopeia:v1.3.1 \
+    ghcr.io/vela-tools/cassiopeia:v1.4.0 \
     map \
     --manifest manifest.json5
 ```

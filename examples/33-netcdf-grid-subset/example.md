@@ -120,7 +120,7 @@ docker run --rm \
     --volume "$PWD:/data" \
     --volume "$HOME/.cache/cassiopeia-examples/schemas:/var/lib/cassiopeia/schemas" \
     --workdir /data \
-    ghcr.io/vela-tools/cassiopeia:v1.3.1 \
+    ghcr.io/vela-tools/cassiopeia:v1.4.0 \
     map \
     --input data/forecast.nc \
     --mapping air-quality-forecast.json5 \

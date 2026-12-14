@@ -111,7 +111,7 @@ docker run --rm \
     --user "$(id -u):$(id -g)" \
     --volume "$PWD:/data" \
     --workdir /data \
-    ghcr.io/vela-tools/cassiopeia:v1.3.1 \
+    ghcr.io/vela-tools/cassiopeia:v1.4.0 \
     map \
     --manifest manifest.json5
 ```
